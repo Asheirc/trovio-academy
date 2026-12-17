@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import LessonPlayer from "./lesson-player";
 
 type PageProps = {
   params: Promise<{ courseId: string }>;
@@ -32,26 +33,36 @@ export default async function StudentCoursePage({ params }: PageProps) {
 
   if (!course) notFound();
 
-  const { data: sections } = await supabase
-    .from("course_sections")
-    .select("id, title, sort_order")
-    .eq("course_id", courseId)
-    .order("sort_order", { ascending: true });
+  const [{ data: sections }, { data: lessons }, { data: recordedClasses }] = await Promise.all([
+    supabase
+      .from("course_sections")
+      .select("id, title, sort_order")
+      .eq("course_id", courseId)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("lessons")
+      .select("id, section_id, title, description, video_url, resources, duration_seconds, sort_order, is_preview")
+      .eq("course_id", courseId)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("live_classes")
+      .select("id, title, scheduled_at, duration_minutes, recording_status, status")
+      .eq("course_id", courseId)
+      .eq("recording_status", "ready")
+      .order("scheduled_at", { ascending: false }),
+  ]);
 
-  const { data: lessons } = await supabase
-    .from("lessons")
-    .select("id, section_id, title, description, video_url, resources, duration_seconds, sort_order, is_preview")
-    .eq("course_id", courseId)
-    .order("sort_order", { ascending: true });
-
-  const { data: recordedClasses } = await supabase
-    .from("live_classes")
-    .select("id, title, scheduled_at, duration_minutes, recording_status, status")
-    .eq("course_id", courseId)
-    .eq("recording_status", "ready")
-    .order("scheduled_at", { ascending: false });
+  const lessonIds = (lessons ?? []).map((lesson) => lesson.id);
+  const { data: progress } = lessonIds.length
+    ? await supabase
+        .from("lesson_progress")
+        .select("lesson_id, watched_seconds, last_position_seconds, is_completed")
+        .eq("student_id", userId)
+        .in("lesson_id", lessonIds)
+    : { data: [] };
 
   const lessonCount = lessons?.length ?? 0;
+  const completedCount = (progress ?? []).filter((item) => item.is_completed).length;
 
   return (
     <main className="dashboard-page">
@@ -74,44 +85,20 @@ export default async function StudentCoursePage({ params }: PageProps) {
         {course.short_description ? <p className="dashboard-intro">{course.short_description}</p> : null}
         {course.description ? <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.8, marginTop: 18 }}>{course.description}</p> : null}
 
-        <div style={{ marginTop: 28, padding: 18, borderRadius: 14, background: "#f4f6f2" }}>
+        <div style={{ marginTop: 28, padding: 18, borderRadius: 14, background: "#f4f6f2", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <strong>{lessonCount} lessons</strong>
-          <span style={{ marginLeft: 12, color: "#55705f" }}>· Enrollment {enrollment.status}</span>
+          <span style={{ color: "#55705f" }}>{completedCount} completed · Enrollment {enrollment.status}</span>
         </div>
 
         <div style={{ marginTop: 32 }}>
-          <h2>Course curriculum</h2>
-          {sections && sections.length > 0 ? (
-            <div style={{ display: "grid", gap: 18, marginTop: 18 }}>
-              {sections.map((section, index) => {
-                const sectionLessons = (lessons ?? []).filter((lesson) => lesson.section_id === section.id);
-                return (
-                  <article key={section.id} className="dashboard-empty" style={{ marginTop: 0 }}>
-                    <p className="eyebrow">SECTION {index + 1}</p>
-                    <h3>{section.title}</h3>
-                    {sectionLessons.length > 0 ? (
-                      <ol style={{ paddingLeft: 22, display: "grid", gap: 12 }}>
-                        {sectionLessons.map((lesson) => (
-                          <li key={lesson.id}>
-                            <strong>{lesson.title}</strong>
-                            {lesson.duration_seconds ? <span style={{ color: "#66736a" }}> · {Math.ceil(lesson.duration_seconds / 60)} min</span> : null}
-                            {lesson.description ? <p style={{ marginTop: 5 }}>{lesson.description}</p> : null}
-                            {lesson.video_url ? <p style={{ marginTop: 8 }}><a className="text-link" href={lesson.video_url} target="_blank" rel="noreferrer">Watch lesson video ↗</a></p> : null}
-                            {Array.isArray(lesson.resources) && lesson.resources.length > 0 ? (
-                              <ul style={{ marginTop: 8, paddingLeft: 18 }}>
-                                {lesson.resources.map((resource: { title?: string; url?: string }, resourceIndex: number) => resource.url ? (
-                                  <li key={resourceIndex}><a className="text-link" href={resource.url} target="_blank" rel="noreferrer">{resource.title || "Study material"} ↗</a></li>
-                                ) : null)}
-                              </ul>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ol>
-                    ) : <p>Lessons for this section will be added soon.</p>}
-                  </article>
-                );
-              })}
-            </div>
+          <h2>Course learning room</h2>
+          {sections && sections.length > 0 && lessonCount > 0 ? (
+            <LessonPlayer
+              courseId={courseId}
+              sections={sections}
+              lessons={lessons ?? []}
+              progress={progress ?? []}
+            />
           ) : (
             <div className="dashboard-empty" style={{ marginTop: 18 }}>
               <span className="dashboard-empty-icon">✳</span>
