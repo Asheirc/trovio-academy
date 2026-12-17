@@ -211,3 +211,23 @@ h2 { margin: 17px 0 0; color: var(--navy); font: 800 clamp(36px,4vw,52px)/1.12 M
 .about-commitment p{max-width:540px;margin:20px 0 28px;color:#b5c0c8;font-size:13px;line-height:1.9}
 @media(max-width:800px){.about-hero-mark{right:-75px;opacity:.35}.about-story{grid-template-columns:1fr;gap:25px}.founder-section{grid-template-columns:1fr;gap:35px}.founder-visual{min-height:280px}.about-pillars{padding-left:6%;padding-right:6%}}
 @media(max-width:600px){.about-hero{min-height:470px;padding:75px 7%}.about-hero-mark{top:170px;right:-125px;width:230px;height:230px}.about-hero-mark span{font-size:85px}.about-story{padding:70px 7%}.about-pillars{grid-template-columns:1fr;padding-bottom:70px}.about-pillar{padding:25px}.about-pillar h3{margin-top:17px}.founder-section{padding:70px 7%}.about-commitment{padding:70px 7%}}
+
+
+/* Live classroom participant controls */
+.lk-class-controls{max-height:36vh;overflow:auto;padding:14px 18px;background:#182638;color:#f7f5ef;border-bottom:1px solid rgba(255,255,255,.12)}
+.lk-self-controls,.lk-teacher-heading,.lk-participant-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.lk-self-controls>div:first-child,.lk-teacher-heading>div,.lk-participant-row>div:first-child{display:flex;flex-direction:column;gap:4px}
+.lk-self-controls strong,.lk-teacher-heading strong,.lk-participant-row strong{font-size:12px}
+.lk-self-controls span,.lk-teacher-heading span,.lk-participant-row span{color:#b9c5d0;font-size:10px}
+.lk-control-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lk-control-actions button,.lk-mute-all{border:1px solid #63758a;border-radius:5px;padding:8px 11px;background:#263b51;color:#fff;font:600 10px "DM Sans",sans-serif;cursor:pointer}
+.lk-control-actions button:hover,.lk-mute-all:hover{background:#315d48;border-color:#6b9678}
+.lk-control-actions button:disabled,.lk-mute-all:disabled{opacity:.55;cursor:wait}
+.lk-teacher-controls{margin-top:13px;padding-top:13px;border-top:1px solid rgba(255,255,255,.12)}
+.lk-teacher-heading{margin-bottom:10px}
+.lk-mute-all{background:#315d48;border-color:#648c70;white-space:nowrap}
+.lk-participant-list{display:grid;gap:7px}
+.lk-participant-row{padding:9px 11px;border-radius:5px;background:#223449}
+.lk-muted-label{padding:6px 8px;color:#a9c3ad!important}
+.lk-no-students,.lk-control-notice{margin:9px 0 0;color:#d2dfd4;font-size:10px}
+@media(max-width:700px){.lk-class-controls{max-height:42vh;padding:12px}.lk-self-controls,.lk-teacher-heading,.lk-participant-row{align-items:flex-start;flex-direction:column}.lk-teacher-heading{gap:10px}.lk-participant-row{gap:8px}.lk-mute-all{width:100%}}
