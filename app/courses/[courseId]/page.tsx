@@ -11,7 +11,7 @@ export default async function PublicCourseDetailPage({ params }: PageProps) {
   const { courseId } = await params;
   const supabase = await createClient();
   const [{ data: course }, { data: authData }] = await Promise.all([
-    supabase.from("courses").select("id,title,short_description,description")
+    supabase.from("courses").select("id,title,description")
       .eq("id", courseId).eq("status", "published").not("published_at", "is", null).maybeSingle(),
     supabase.auth.getClaims(),
   ]);
@@ -44,9 +44,8 @@ export default async function PublicCourseDetailPage({ params }: PageProps) {
         <div style={{ marginTop: 32, maxWidth: 820 }}>
           <p className="eyebrow">TROVIO ACADEMY PROGRAMME</p>
           <h1>{course.title}</h1>
-          <p className="dashboard-intro" style={{ marginTop: 16 }}>{course.short_description || "A practical learning programme from TROVIO Academy."}</p>
-          {course.description ? <section style={{ marginTop: 30 }}><p className="eyebrow">COURSE DESCRIPTION</p><p style={{ lineHeight: 1.85, whiteSpace: "pre-wrap", marginTop: 10 }}>{course.description}</p></section> : null}
-          <div style={{ marginTop: 30 }}>
+          <p className="dashboard-intro" style={{ marginTop: 16 }}>{course.description || "A practical learning programme from TROVIO Academy."}</p>
+                    <div style={{ marginTop: 30 }}>
             {isEnrolled ? (
               <Link className="button button-green" href={`/dashboard/courses/${course.id}`}>Open your course ↗</Link>
             ) : isPending ? (
