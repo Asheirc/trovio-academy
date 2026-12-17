@@ -30,9 +30,9 @@ export async function submitQuiz(formData: FormData) {
   const assessmentId = String(formData.get("assessment_id") || "");
   if (!courseId || !assessmentId) redirect("/dashboard");
   const { userId, admin } = await getEnrolledStudent(courseId);
-  const { data: assessment } = await admin.from("assessments").select("id,kind,status,course_id,total_marks")
+  const { data: assessment } = await admin.from("assessments").select("id,kind,status,course_id,total_marks,due_at")
     .eq("id", assessmentId).eq("course_id", courseId).maybeSingle();
-  if (!assessment || assessment.kind !== "quiz" || assessment.status !== "published") redirect(`/dashboard/courses/${courseId}/assessments`);
+  if (!assessment || assessment.kind !== "quiz" || assessment.status !== "published" || (assessment.due_at && new Date(assessment.due_at) < new Date())) redirect(`/dashboard/courses/${courseId}/assessments`);
 
   const { data: existing } = await admin.from("assessment_attempts").select("id")
     .eq("assessment_id", assessmentId).eq("student_id", userId).maybeSingle();
