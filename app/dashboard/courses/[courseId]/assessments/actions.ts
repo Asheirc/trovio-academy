@@ -58,7 +58,8 @@ export async function submitQuiz(formData: FormData) {
   if (error || !attempt) redirect(`/dashboard/courses/${courseId}/assessments/${assessmentId}?error=submit`);
   await admin.from("assessment_answers").insert(answers.map((answer) => ({ ...answer, attempt_id: attempt.id })));
 
-  const passed = attempt && Number(attempt.max_score) > 0 && Number(score) / Number(attempt.max_score) >= 0.6;
+  const maxScore = questions.reduce((sum, question) => sum + question.marks, 0);
+  const passed = maxScore > 0 && score / maxScore >= 0.6;
   if (passed) {
     const { data: existingCertificate } = await admin.from("certificates").select("id").eq("assessment_id", assessmentId).eq("student_id", userId).maybeSingle();
     if (!existingCertificate) {
