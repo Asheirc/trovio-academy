@@ -23,7 +23,7 @@ export default function AssessmentCreator({ courseId }: { courseId: string }) {
       <div className="admin-form-grid">
         <label className="admin-field admin-field-wide"><span>Assessment title *</span><input name="title" required maxLength={160} placeholder="e.g. E-commerce Fundamentals – Quiz 1"/></label>
         <label className="admin-field"><span>Assessment type</span><select name="kind" value={kind} onChange={(event) => setKind(event.target.value as "quiz"|"assignment")}><option value="quiz">MCQ Quiz / Exam</option><option value="assignment">Assignment</option></select></label>
-        <label className="admin-field"><span>Due date (optional)</span><input name="due_at" type="datetime-local"/></label>
+        <label className="admin-field"><span>Due date (optional)</span><input name="due_at" type="datetime-local"/></label>{kind === "assignment" ? <label className="admin-field"><span>Maximum marks *</span><input name="total_marks" type="number" min="1" max="10000" defaultValue="100" required/></label> : null}
         <label className="admin-field admin-field-wide"><span>Instructions</span><textarea name="instructions" rows={3} placeholder="Explain what students need to do..."/></label>
       </div>
       {kind === "quiz" ? (
