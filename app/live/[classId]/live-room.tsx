@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { LiveKitRoom, VideoConference, useLocalParticipant, useParticipants } from "@livekit/components-react";
 import { Track } from "livekit-client";
 
-type Credentials = { serverUrl: string; participantToken: string };
+type Credentials = { serverUrl: string; participantToken: string; isTeacher: boolean };
 
-function ClassroomControls({ classId }: { classId: string }) {
+function ClassroomControls({ classId, isTeacher }: { classId: string; isTeacher: boolean }) {
   const { localParticipant, isCameraEnabled, isMicrophoneEnabled } = useLocalParticipant();
   const participants = useParticipants();
   const [busy, setBusy] = useState("");
@@ -159,7 +159,7 @@ export default function LiveRoom({ classId }: { classId: string }) {
     <LiveKitRoom token={credentials.participantToken} serverUrl={credentials.serverUrl} connect={true}
       audio={true} video={true} onDisconnected={() => setLeft(true)} data-lk-theme="default"
       style={{ height: "calc(100vh - 72px)" }}>
-      <ClassroomControls classId={classId} />
+      <ClassroomControls classId={classId} isTeacher={credentials.isTeacher} />
       <VideoConference />
     </LiveKitRoom>
   </div>;
