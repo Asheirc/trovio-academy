@@ -25,7 +25,6 @@ export default async function AdminAssessmentsPage({ params, searchParams }: Pro
     admin.from("assignment_submissions").select("id,assessment_id,student_id,submission_text,submission_url,status,score,feedback,submitted_at").order("submitted_at",{ascending:false}),
   ]);
   if (!course) redirect("/admin");
-  const assessmentMap = new Map((assessments??[]).map((item)=>[item.id,item]));
   const errors: Record<string,string> = {
     invalid:"Please check the assessment details.", save:"Could not save the assessment. Try again.",
     questions:"Add at least one complete question with four options and a correct answer.",
