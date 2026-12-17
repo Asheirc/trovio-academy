@@ -1,8 +1,97 @@
-import Link from "next/link";import {redirect} from "next/navigation";import {createClient} from "@/lib/supabase/server";import LogoutButton from "./logout-button";
-export default async function DashboardPage(){
- const supabase=await createClient();const {data}=await supabase.auth.getClaims();const userId=data?.claims?.sub;
- if(!userId)redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("full_name, role").eq("id",userId).maybeSingle();
- if(!profile)return <main className="dashboard-page"><section className="dashboard-panel"><p className="eyebrow">ACCOUNT SETUP</p><h1>Preparing your learning space.</h1><p>Your account is signed in, but your student profile is not ready yet. Please refresh in a moment.</p><Link className="text-link" href="/">Return home →</Link></section></main>;
- return <main className="dashboard-page"><header className="dashboard-topbar"><Link className="brand" href="/"><span className="brand-mark">T</span><span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span></Link><div className="dashboard-top-actions"><Link href="/dashboard/live-classes">Live classes</Link><Link href="/dashboard/recorded-classes">Recorded classes</Link><LogoutButton/></div></header><section className="dashboard-panel"><p className="eyebrow">STUDENT DASHBOARD</p><h1>Welcome{profile.full_name?`, ${profile.full_name.split(" ")[0]}`:""}.</h1><p className="dashboard-intro">Your learning journey starts here. Your enrolled courses and progress will appear in this space.</p><div className="dashboard-empty"><span className="dashboard-empty-icon">✳</span><h2>Your learning space is ready.</h2><p>You haven’t enrolled in a course yet. Explore the programmes and check back as new lessons become available.</p><Link className="button button-green" href="/#courses">Explore programmes <span>↗</span></Link></div></section><footer className="dashboard-footer">© {new Date().getFullYear()} TROVIO E-Commerce Solution</footer></main>;
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import LogoutButton from "./logout-button";
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (!profile) {
+    return (
+      <main className="dashboard-page">
+        <section className="dashboard-panel">
+          <p className="eyebrow">ACCOUNT SETUP</p>
+          <h1>Preparing your learning space.</h1>
+          <p>Your account is signed in, but your student profile is not ready yet. Please refresh in a moment.</p>
+          <Link className="text-link" href="/">Return home →</Link>
+        </section>
+      </main>
+    );
+  }
+
+  const { data: enrollments } = await supabase
+    .from("enrollments")
+    .select("course_id, status, enrolled_at")
+    .eq("student_id", userId)
+    .in("status", ["active", "completed"])
+    .order("enrolled_at", { ascending: false });
+
+  const courseIds = [...new Set((enrollments ?? []).map((item) => item.course_id))];
+  const { data: courses } = courseIds.length
+    ? await supabase
+        .from("courses")
+        .select("id, title, short_description, category, level, language")
+        .in("id", courseIds)
+        .eq("status", "published")
+    : { data: [] };
+
+  const courseList = (courses ?? []).map((course) => ({
+    ...course,
+    enrollmentStatus: enrollments?.find((item) => item.course_id === course.id)?.status ?? "active",
+  }));
+
+  return (
+    <main className="dashboard-page">
+      <header className="dashboard-topbar">
+        <Link className="brand" href="/">
+          <span className="brand-mark">T</span>
+          <span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span>
+        </Link>
+        <div className="dashboard-top-actions">
+          <Link href="/dashboard/live-classes">Live classes</Link>
+          <Link href="/dashboard/recorded-classes">Recorded classes</Link>
+          <LogoutButton />
+        </div>
+      </header>
+
+      <section className="dashboard-panel">
+        <p className="eyebrow">STUDENT DASHBOARD</p>
+        <h1>Welcome{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.</h1>
+        <p className="dashboard-intro">Your learning journey starts here. Your enrolled courses and progress appear below.</p>
+
+        {courseList.length > 0 ? (
+          <div className="dashboard-course-list" style={{ marginTop: 32, display: "grid", gap: 16 }}>
+            {courseList.map((course) => (
+              <article key={course.id} className="dashboard-empty" style={{ marginTop: 0 }}>
+                <p className="eyebrow">{course.category || "YOUR COURSE"} · {(course.level || "ALL LEVELS").toUpperCase()}</p>
+                <h2>{course.title}</h2>
+                <p>{course.short_description || "Your enrolled learning programme."}</p>
+                <p style={{ color: "#315d48", fontWeight: 700 }}>
+                  {course.enrollmentStatus === "completed" ? "Course completed" : "Enrollment active"}
+                </p>
+                <p>Lessons and course materials will appear here as they are added by your instructor.</p>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="dashboard-empty">
+            <span className="dashboard-empty-icon">✳</span>
+            <h2>Your learning space is ready.</h2>
+            <p>You haven’t enrolled in a published course yet. Explore the programmes and check back as new lessons become available.</p>
+            <Link className="button button-green" href="/#courses">Explore programmes <span>↗</span></Link>
+          </div>
+        )}
+      </section>
+      <footer className="dashboard-footer">© {new Date().getFullYear()} TROVIO E-Commerce Solution</footer>
+    </main>
+  );
 }
