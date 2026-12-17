@@ -30,7 +30,8 @@ export async function createAssessment(formData: FormData) {
   const instructions = String(formData.get("instructions") || "").trim();
   const dueRaw = String(formData.get("due_at") || "").trim();
   const dueAt = dueRaw ? new Date(dueRaw) : null;
-  if (!courseId || !title || !["quiz", "assignment"].includes(kind) || (dueRaw && (!dueAt || Number.isNaN(dueAt.getTime())))) {
+  const assignmentMarks = Number(formData.get("total_marks") || 0);
+  if (!courseId || !title || !["quiz", "assignment"].includes(kind) || (dueRaw && (!dueAt || Number.isNaN(dueAt.getTime()))) || (kind === "assignment" && (!Number.isInteger(assignmentMarks) || assignmentMarks < 1 || assignmentMarks > 10000))) {
     redirect(`/admin/courses/${courseId}/assessments?error=invalid`);
   }
 
@@ -40,7 +41,7 @@ export async function createAssessment(formData: FormData) {
 
   const { data: assessment, error } = await admin.from("assessments").insert({
     course_id: courseId, title, kind, instructions: instructions || null,
-    due_at: dueAt?.toISOString() ?? null, status: "draft", total_marks: 0,
+    due_at: dueAt?.toISOString() ?? null, status: "draft", total_marks: kind === "assignment" ? assignmentMarks : 0,
   }).select("id").single();
 
   if (error || !assessment) redirect(`/admin/courses/${courseId}/assessments?error=save`);
