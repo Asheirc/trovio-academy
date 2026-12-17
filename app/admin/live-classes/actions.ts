@@ -6,7 +6,7 @@ import { EgressClient, EncodedFileOutput, S3Upload } from "livekit-server-sdk";
 import { createClient } from "@/lib/supabase/server";
 
 function localTimeToUtc(value: string, timeZone: string) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) throw new Error("Invalid date");
   const [year, month, day, hour, minute] = match.slice(1).map(Number);
   let guess = Date.UTC(year, month - 1, day, hour, minute);
@@ -35,7 +35,7 @@ function recordingConfig() {
   const url = process.env.LIVEKIT_URL;
   const apiKey = process.env.LIVEKIT_API_KEY;
   const apiSecret = process.env.LIVEKIT_API_SECRET;
-  const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\\/$/, "") + "/storage/v1/s3";
+  const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") + "/storage/v1/s3";
   const accessKey = process.env.SUPABASE_S3_ACCESS_KEY;
   const secretKey = process.env.SUPABASE_S3_SECRET_KEY;
   if (!url || !apiKey || !apiSecret || !process.env.NEXT_PUBLIC_SUPABASE_URL || !accessKey || !secretKey) return null;
