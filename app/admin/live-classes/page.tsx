@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import LogoutButton from "../../dashboard/logout-button";
+import { createLiveClass, updateLiveClassStatus } from "./actions";
+
+type Props = { searchParams: Promise<{ created?: string; updated?: string; error?: string }> };
+
+export default async function AdminLiveClassesPage({ searchParams }: Props) {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect("/login");
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (profile?.role !== "admin") redirect("/dashboard");
+
+  const [{ data: courses }, { data: classes }, params] = await Promise.all([
+    supabase.from("courses").select("id,title").order("created_at", { ascending: false }),
+    supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status").order("scheduled_at", { ascending: false }),
+    searchParams,
+  ]);
+  const courseNames = new Map((courses || []).map((course) => [course.id, course.title]));
+  const errors: Record<string, string> = {
+    required: "Please complete the required fields and check the duration.",
+    date: "Please select a valid date and time.", save: "The class could not be saved. Please try again.", status: "Invalid class status.",
+  };
+
+  return <main className="admin-shell">
+    <header className="admin-topbar">
+      <Link className="brand" href="/"><span className="brand-mark">T</span><span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span></Link>
+      <div className="admin-top-actions"><Link href="/admin">Course management</Link><LogoutButton /></div>
+    </header>
+    <section className="admin-content">
+      <div className="admin-heading"><div><span className="admin-kicker">LIVE CLASSROOM</span><h1>Live class schedule</h1><p>Schedule interactive video classes and manage each session.</p></div></div>
+      {params.created && <p className="admin-notice">Live class scheduled successfully.</p>}
+      {params.updated && <p className="admin-notice">Class status updated.</p>}
+      {params.error && <p className="admin-error">{errors[params.error] || "Something went wrong."}</p>}
+      <section className="admin-card live-schedule-card">
+        <div className="admin-list-heading"><h2>Schedule a class</h2><span>Admin only</span></div>
+        {!courses?.length ? <p>Create a course before scheduling a live class.</p> : <form action={createLiveClass} className="admin-form-grid">
+          <label className="admin-field">Course<select name="course_id" required defaultValue=""><option value="" disabled>Select a course</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
+          <label className="admin-field">Class title<input name="title" required maxLength={120} placeholder="e.g. Amazon UAE – Live Q&A" /></label>
+          <label className="admin-field admin-field-wide">Description (optional)<textarea name="description" rows={2} maxLength={500} placeholder="What will students learn in this session?" /></label>
+          <label className="admin-field">Date & time<input type="datetime-local" name="scheduled_at" required /></label>
+          <label className="admin-field">Time zone<select name="time_zone" defaultValue="Asia/Dubai"><option value="Asia/Dubai">UAE – Dubai</option><option value="Asia/Kolkata">India – Kolkata</option><option value="Asia/Riyadh">Saudi Arabia – Riyadh</option><option value="UTC">UTC</option></select></label>
+          <label className="admin-field">Duration (minutes)<input type="number" name="duration_minutes" min="5" max="360" defaultValue="60" required /></label>
+          <div className="admin-form-footer admin-field-wide"><p>Students with an active enrollment in this course can join. Camera and microphone permissions are required.</p><button className="button button-green" type="submit">Schedule live class <span>＋</span></button></div>
+        </form>}
+      </section>
+      <section className="admin-card live-list-card">
+        <div className="admin-list-heading"><h2>All live classes</h2><span>{classes?.length || 0} sessions</span></div>
+        {!classes?.length ? <div className="admin-empty"><span>◉</span><h3>No live classes scheduled</h3><p>Your scheduled sessions will appear here.</p></div> : <div className="admin-table-wrap"><table className="admin-table">
+          <thead><tr><th>Class</th><th>Course</th><th>Date & time</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>{classes.map((liveClass) => <tr key={liveClass.id}>
+            <td><strong>{liveClass.title}</strong><small>{liveClass.duration_minutes} minutes</small></td>
+            <td>{courseNames.get(liveClass.course_id) || "Course"}</td>
+            <td>{new Date(liveClass.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" })} UAE</td>
+            <td><span className={"admin-status live-status-" + liveClass.status}>{liveClass.status}</span></td>
+            <td className="live-action-cell">
+              {liveClass.status !== "ended" && liveClass.status !== "cancelled" && <Link className="live-action-link" href={"/live/" + liveClass.id}>Open room</Link>}
+              {liveClass.status === "scheduled" && <form action={updateLiveClassStatus}><input type="hidden" name="class_id" value={liveClass.id}/><input type="hidden" name="status" value="live"/><button className="live-mini-button" type="submit">Start</button></form>}
+              {liveClass.status === "live" && <form action={updateLiveClassStatus}><input type="hidden" name="class_id" value={liveClass.id}/><input type="hidden" name="status" value="ended"/><button className="live-mini-button live-end-button" type="submit">End</button></form>}
+              {liveClass.status === "scheduled" && <form action={updateLiveClassStatus}><input type="hidden" name="class_id" value={liveClass.id}/><input type="hidden" name="status" value="cancelled"/><button className="live-cancel-button" type="submit">Cancel</button></form>}
+            </td>
+          </tr>)}</tbody>
+        </table></div>}
+      </section>
+    </section>
+    <footer className="admin-footer">© {new Date().getFullYear()} TROVIO E-Commerce Solution</footer>
+  </main>;
+}
