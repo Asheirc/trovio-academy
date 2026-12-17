@@ -21,7 +21,7 @@ export default async function AssessmentDetailPage({params,searchParams}:Props) 
   if(!enrollment||!course||!assessment) notFound();
   const admin=createAdminSupabaseClient();
   const [{data:attempt},{data:submission}]=await Promise.all([
-    admin.from("assessment_attempts").select("id,score,max_score,submitted_at").eq("assessment_id",assessmentId).eq("student_id",userId).maybeSingle(),
+    admin.from("assessment_attempts").select("id,score,max_score,submitted_at").eq("assessment_id",assessmentId).eq("student_id",userId).order("submitted_at",{ascending:false}).limit(1).maybeSingle(),
     admin.from("assignment_submissions").select("id,status,score,feedback,submitted_at").eq("assessment_id",assessmentId).eq("student_id",userId).maybeSingle(),
   ]);
   const expired=!!assessment.due_at && new Date(assessment.due_at)<new Date();
@@ -46,7 +46,7 @@ export default async function AssessmentDetailPage({params,searchParams}:Props) 
       {query.error==="invalid"?<p className="admin-error">Add your written answer or a valid work link before submitting.</p>:null}
       {query.error==="submit"?<p className="admin-error">Could not submit your quiz. Please contact your instructor.</p>:null}
       {query.submitted==="1"?<p className="admin-notice">Your submission has been saved successfully.</p>:null}
-      {assessment.kind==="quiz" ? attempt ? <div className="dashboard-empty" style={{marginTop:24}}><h2>Quiz submitted</h2><p style={{marginTop:10}}>Your score</p><strong style={{fontSize:32,color:"#315d48"}}>{attempt.score} / {attempt.max_score}</strong><p style={{marginTop:8}}>Submitted {new Date(attempt.submitted_at).toLocaleString("en-GB")}</p></div>
+      {assessment.kind==="quiz" ? attempt && attempt.max_score > 0 && attempt.score / attempt.max_score >= 0.6 ? <div className="dashboard-empty" style={{marginTop:24}}><h2>Quiz submitted</h2><p style={{marginTop:10}}>Your score</p><strong style={{fontSize:32,color:"#315d48"}}>{attempt.score} / {attempt.max_score}</strong><p style={{marginTop:8}}>Submitted {new Date(attempt.submitted_at).toLocaleString("en-GB")}</p></div>
         : canSubmit ? <QuizForm courseId={courseId} assessmentId={assessmentId} questions={questions}/> : <div className="dashboard-empty"><h2>This quiz is closed.</h2><p>New attempts are no longer accepted.</p></div>
       : submission ? <div className="dashboard-empty" style={{marginTop:24}}><h2>Assignment submitted</h2><p style={{marginTop:10}}>Status: {submission.status}</p>{submission.status==="reviewed"?<><strong style={{fontSize:28,color:"#315d48"}}>{submission.score} / {assessment.total_marks}</strong>{submission.feedback?<p style={{marginTop:12}}>Instructor feedback: {submission.feedback}</p>:null}</>:<p>Your instructor will review your work.</p>}</div>
       : canSubmit ? <AssignmentForm courseId={courseId} assessmentId={assessmentId}/> : <div className="dashboard-empty"><h2>Submission is closed.</h2><p>The assignment deadline has passed or the instructor has closed it.</p></div>}
