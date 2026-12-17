@@ -11,20 +11,6 @@ function ClassroomControls({ classId, isTeacher }: { classId: string; isTeacher:
   const participants = useParticipants();
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
-  const [isTeacher, setIsTeacher] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/livekit/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ classId }),
-    }).then((response) => response.json()).then((data) => {
-      if (active) setIsTeacher(Boolean(data.isTeacher));
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [classId]);
-
   async function toggleCamera() {
     setBusy("self-camera");
     setNotice("");
