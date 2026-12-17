@@ -38,6 +38,8 @@ export async function createLiveClass(formData: FormData) {
   const localDateTime = String(formData.get("scheduled_at") || "");
   const timeZone = String(formData.get("time_zone") || "Asia/Dubai");
   const duration = Number(formData.get("duration_minutes") || 60);
+  const allowedTimeZones = ["Asia/Dubai", "Asia/Kolkata", "Asia/Riyadh", "UTC"];
+  if (!allowedTimeZones.includes(timeZone)) redirect("/admin/live-classes?error=date");
   if (!courseId || !title || !localDateTime || !Number.isInteger(duration) || duration < 5 || duration > 360) redirect("/admin/live-classes?error=required");
 
   let scheduledAt: string;
@@ -46,7 +48,7 @@ export async function createLiveClass(formData: FormData) {
 
   const { error } = await supabase.from("live_classes").insert({
     course_id: courseId, title, description: description || null, scheduled_at: scheduledAt,
-    duration_minutes: duration, created_by: userId, status: "scheduled",
+    duration_minutes: duration, time_zone: timeZone, created_by: userId, status: "scheduled",
   });
   if (error) {
     console.error("Create live class failed:", error);
