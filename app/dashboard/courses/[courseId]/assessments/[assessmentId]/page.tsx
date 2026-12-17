@@ -27,7 +27,7 @@ export default async function AssessmentDetailPage({params,searchParams}:Props) 
   const expired=!!assessment.due_at && new Date(assessment.due_at)<new Date();
   const canSubmit=assessment.status==="published"&&!expired;
   let questions: any[]=[];
-  if(assessment.kind==="quiz"&&!attempt&&canSubmit) {
+  if(assessment.kind==="quiz"&&(!attempt || (attempt.max_score > 0 && attempt.score / attempt.max_score < 0.6))&&canSubmit) {
     const {data}=await supabase.from("assessment_questions").select("id,prompt,marks,sort_order").eq("assessment_id",assessmentId).order("sort_order");
     const questionIds=(data??[]).map((q)=>q.id);
     const {data:options}=questionIds.length?await supabase.from("assessment_options").select("id,question_id,label,sort_order").in("question_id",questionIds).order("sort_order"):{data:[]};
