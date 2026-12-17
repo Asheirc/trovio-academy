@@ -12,12 +12,13 @@ export default async function CertificatePage({ params }: { params: Promise<{ ce
   if (!userId) redirect("/login");
 
   const { data: certificate } = await supabase.from("certificates")
-    .select("id,student_id,course_id,certificate_number,issued_at")
+    .select("id,student_id,course_id,assessment_id,certificate_number,issued_at")
     .eq("id", certificateId).eq("student_id", userId).maybeSingle();
   if (!certificate) notFound();
-  const [{ data: student }, { data: course }] = await Promise.all([
+  const [{ data: student }, { data: course }, { data: assessment }] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     supabase.from("courses").select("title").eq("id", certificate.course_id).maybeSingle(),
+    certificate.assessment_id ? supabase.from("assessments").select("title").eq("id", certificate.assessment_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const verifyUrl = `https://trovio-academy.vercel.app/verify/${certificate.certificate_number}`;
 
@@ -26,14 +27,14 @@ export default async function CertificatePage({ params }: { params: Promise<{ ce
     <article className={styles.certificate}>
       <div className={styles.inner}>
         <div className={styles.brand}><span className={styles.mark}>T</span><span><strong>TROVIO</strong><small>ACADEMY</small></span></div>
-        <p className={styles.kicker}>CERTIFICATE OF COMPLETION</p>
+        <p className={styles.kicker}>CERTIFICATE OF ACHIEVEMENT</p>
         <h1>Certificate</h1>
         <p className={styles.intro}>This certificate is proudly presented to</p>
         <h2 className={styles.student}>{student?.full_name || "Learner"}</h2>
         <div className={styles.rule}></div>
-        <p className={styles.intro}>for successfully completing the course</p>
-        <h3 className={styles.course}>{course?.title || "TROVIO Academy Programme"}</h3>
-        <p className={styles.body}>demonstrating commitment to learning and successfully meeting the course completion requirements.</p>
+        <p className={styles.intro}>for successfully passing the assessment</p>
+        <h3 className={styles.course}>{assessment?.title || course?.title || "TROVIO Academy Programme"}</h3>
+        <p className={styles.body}>demonstrating achievement by meeting the required passing score of at least 60%.</p>
         <div className={styles.footer}>
           <div><span className={styles.signature}>TROVIO Academy</span><span className={styles.line}></span><small>ACADEMY AUTHORISATION</small></div>
           <div className={styles.seal}><span>✦</span><small>VERIFIED<br/>ACHIEVEMENT</small></div>
