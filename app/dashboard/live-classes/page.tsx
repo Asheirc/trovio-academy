@@ -20,7 +20,7 @@ export default async function StudentLiveClassesPage() {
   return <main className="dashboard-page">
     <header className="dashboard-topbar">
       <Link className="brand" href="/"><span className="brand-mark">T</span><span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span></Link>
-      <div className="admin-top-actions"><Link href="/dashboard">Dashboard</Link>{profile?.role === "admin" && <Link href="/admin/live-classes">Manage live classes</Link>}<LogoutButton/></div>
+      <div className="dashboard-top-actions"><Link href="/dashboard">Dashboard</Link>{profile?.role === "admin" && <Link href="/admin/live-classes">Manage live classes</Link>}<LogoutButton/></div>
     </header>
     <section className="dashboard-panel live-student-panel">
       <p className="eyebrow">TROVIO ACADEMY · LIVE LEARNING</p><h1>Live classes.</h1>
