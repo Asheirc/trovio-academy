@@ -1,3 +1,5 @@
+import { createClient } from "@/lib/supabase/server";
+
 const courses = [
   {
     number: "01",
@@ -37,7 +39,14 @@ const benefits = [
   ["03", "Career-oriented", "Build skills that matter in modern commerce."],
 ];
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const { data: publishedCourses } = await supabase
+    .from("courses")
+    .select("id, title")
+    .eq("status", "published");
+  const courseIds = new Map((publishedCourses ?? []).map((course) => [course.title.toLowerCase(), course.id]));
+
   return (
     <main>
       <header className="topbar">
@@ -124,7 +133,7 @@ export default function Home() {
                 <h3>{course.title}</h3>
                 <p>{course.description}</p>
                 <div className="course-meta"><span>{course.level}</span><span>{course.format}</span></div>
-                <a className="course-link" href="/courses">View programme <span>↗</span></a>
+                <a className="course-link" href={courseIds.has(course.title.toLowerCase()) ? `/courses/${courseIds.get(course.title.toLowerCase())}` : "/courses"}>View programme <span>↗</span></a>
               </div>
             </article>
           ))}
