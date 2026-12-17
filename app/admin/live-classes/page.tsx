@@ -16,13 +16,13 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
 
   const [{ data: courses }, { data: classes }, params] = await Promise.all([
     supabase.from("courses").select("id,title").order("created_at", { ascending: false }),
-    supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone").order("scheduled_at", { ascending: false }),
+    supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }),
     searchParams,
   ]);
   const courseNames = new Map((courses || []).map((course) => [course.id, course.title]));
   const errors: Record<string, string> = {
     required: "Please complete the required fields and check the duration.",
-    date: "Please select a valid date and time.", save: "The class could not be saved. Please try again.", status: "Invalid class status.",
+    date: "Please select a valid date and time.", save: "The class could not be saved. Please try again.", status: "Invalid class status.", recording_config: "Recording setup is not complete. Add the Supabase S3 keys and server key in Vercel first.", recording_start: "The class could not start recording. Check the recording storage settings.", recording_stop: "The recording could not be stopped. Please retry.", recording_exists: "This class already has a recording session.",
   };
 
   return <main className="admin-shell">
@@ -50,12 +50,12 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
       <section className="admin-card live-list-card">
         <div className="admin-list-heading"><h2>All live classes</h2><span>{classes?.length || 0} sessions</span></div>
         {!classes?.length ? <div className="admin-empty"><span>◉</span><h3>No live classes scheduled</h3><p>Your scheduled sessions will appear here.</p></div> : <div className="admin-table-wrap"><table className="admin-table">
-          <thead><tr><th>Class</th><th>Course</th><th>Date & time</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Class</th><th>Course</th><th>Date & time</th><th>Status</th><th>Recording</th><th>Actions</th></tr></thead>
           <tbody>{classes.map((liveClass) => <tr key={liveClass.id}>
             <td><strong>{liveClass.title}</strong><small>{liveClass.duration_minutes} minutes</small></td>
             <td>{courseNames.get(liveClass.course_id) || "Course"}</td>
             <td>{new Date(liveClass.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: liveClass.time_zone })} {liveClass.time_zone}</td>
-            <td><span className={"admin-status live-status-" + liveClass.status}>{liveClass.status}</span></td>
+            <td><span className={"admin-status live-status-" + liveClass.status}>{liveClass.status}</span></td>\n            <td><span className={"admin-status recording-status-" + liveClass.recording_status}>{liveClass.recording_status || "not started"}</span>{liveClass.recording_error && <small>{liveClass.recording_error}</small>}</td>
             <td className="live-action-cell">
               {liveClass.status !== "ended" && liveClass.status !== "cancelled" && <Link className="live-action-link" href={"/live/" + liveClass.id}>Open room</Link>}
               {liveClass.status === "scheduled" && <form action={updateLiveClassStatus}><input type="hidden" name="class_id" value={liveClass.id}/><input type="hidden" name="status" value="live"/><button className="live-mini-button" type="submit">Start</button></form>}
