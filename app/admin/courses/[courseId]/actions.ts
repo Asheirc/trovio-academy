@@ -100,3 +100,28 @@ export async function deleteSection(formData: FormData) {
   revalidatePath(`/dashboard/courses/${courseId}`);
   redirect(`/admin/courses/${courseId}?saved=deleted`);
 }
+
+
+export async function setCourseStatus(formData: FormData) {
+  const courseId = String(formData.get("course_id") || "");
+  const status = String(formData.get("status") || "");
+  if (!courseId || !["draft", "published"].includes(status)) redirect("/admin");
+
+  const admin = await requireAdmin();
+  const { data: course } = await admin.from("courses").select("id").eq("id", courseId).maybeSingle();
+  if (!course) redirect("/admin");
+
+  const { error } = await admin.from("courses").update({
+    status,
+    published_at: status === "published" ? new Date().toISOString() : null,
+  }).eq("id", courseId);
+
+  if (error) redirect(`/admin/courses/${courseId}?error=publish`);
+
+  revalidatePath("/admin");
+  revalidatePath("/courses");
+  revalidatePath("/");
+  revalidatePath(`/admin/courses/${courseId}`);
+  revalidatePath(`/courses/${courseId}`);
+  redirect(`/admin/courses/${courseId}?saved=${status}`);
+}
