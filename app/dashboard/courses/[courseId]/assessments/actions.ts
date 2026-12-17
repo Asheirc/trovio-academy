@@ -14,7 +14,7 @@ async function getEnrolledStudent(courseId: string) {
     .select("id").eq("student_id", userId).eq("course_id", courseId)
     .in("status", ["active", "completed"]).maybeSingle();
   if (!enrollment) redirect("/dashboard");
-  return { userId, admin: createAdminSupabaseClient() };
+  return { userId, enrollment, admin: createAdminSupabaseClient() };
 }
 
 function safeUrl(value: string) {
@@ -29,14 +29,10 @@ export async function submitQuiz(formData: FormData) {
   const courseId = String(formData.get("course_id") || "");
   const assessmentId = String(formData.get("assessment_id") || "");
   if (!courseId || !assessmentId) redirect("/dashboard");
-  const { userId, admin } = await getEnrolledStudent(courseId);
+  const { userId, enrollment, admin } = await getEnrolledStudent(courseId);
   const { data: assessment } = await admin.from("assessments").select("id,kind,status,course_id,total_marks,due_at")
     .eq("id", assessmentId).eq("course_id", courseId).maybeSingle();
   if (!assessment || assessment.kind !== "quiz" || assessment.status !== "published" || (assessment.due_at && new Date(assessment.due_at) < new Date())) redirect(`/dashboard/courses/${courseId}/assessments`);
-
-  const { data: existing } = await admin.from("assessment_attempts").select("id")
-    .eq("assessment_id", assessmentId).eq("student_id", userId).maybeSingle();
-  if (existing) redirect(`/dashboard/courses/${courseId}/assessments/${assessmentId}?error=attempted`);
 
   const { data: questions } = await admin.from("assessment_questions").select("id,marks").eq("assessment_id", assessmentId).order("sort_order");
   if (!questions?.length) redirect(`/dashboard/courses/${courseId}/assessments`);
@@ -62,6 +58,16 @@ export async function submitQuiz(formData: FormData) {
   if (error || !attempt) redirect(`/dashboard/courses/${courseId}/assessments/${assessmentId}?error=submit`);
   await admin.from("assessment_answers").insert(answers.map((answer) => ({ ...answer, attempt_id: attempt.id })));
 
+  const passed = attempt && Number(attempt.max_score) > 0 && Number(score) / Number(attempt.max_score) >= 0.6;
+  if (passed) {
+    const { data: existingCertificate } = await admin.from("certificates").select("id").eq("assessment_id", assessmentId).eq("student_id", userId).maybeSingle();
+    if (!existingCertificate) {
+      const certificateNumber = `TRV-${new Date().getFullYear()}-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+      await admin.from("certificates").insert({ enrollment_id: enrollment.id, student_id: userId, course_id: courseId, assessment_id: assessmentId, certificate_number: certificateNumber });
+    }
+  }
+
+  revalidatePath("/dashboard/certificates");
   revalidatePath(`/dashboard/courses/${courseId}/assessments`);
   revalidatePath(`/dashboard/courses/${courseId}/assessments/${assessmentId}`);
   redirect(`/dashboard/courses/${courseId}/assessments/${assessmentId}?submitted=1`);
