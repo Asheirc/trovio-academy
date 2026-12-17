@@ -28,12 +28,17 @@ export default async function DashboardPage() {
     );
   }
 
-  const { data: enrollments } = await supabase
+  const [{ data: enrollments }, { data: announcements }, { data: readReceipts }] = await Promise.all([supabase
     .from("enrollments")
     .select("course_id, status, enrolled_at")
     .eq("student_id", userId)
     .in("status", ["active", "completed"])
-    .order("enrolled_at", { ascending: false });
+    .order("enrolled_at", { ascending: false }),
+    supabase.from("announcements").select("id").order("created_at", { ascending: false }).limit(100),
+    supabase.from("announcement_reads").select("announcement_id").eq("student_id", userId),
+  ]);
+  const readIds = new Set((readReceipts ?? []).map((item) => item.announcement_id));
+  const unreadCount = (announcements ?? []).filter((item) => !readIds.has(item.id)).length;
 
   const courseIds = [...new Set((enrollments ?? []).map((item) => item.course_id))];
   const { data: courses } = courseIds.length
@@ -57,6 +62,7 @@ export default async function DashboardPage() {
           <span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span>
         </Link>
         <div className="dashboard-top-actions">
+          <Link href="/dashboard/notifications">Notifications{unreadCount > 0 ? ` (${unreadCount})` : ""}</Link>
           <Link href="/dashboard/live-classes">Live classes</Link>
           <Link href="/dashboard/recorded-classes">Recorded classes</Link>
           <Link href="/dashboard/certificates">Certificates</Link>
