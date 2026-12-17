@@ -1,6 +1,6 @@
 "use client";
 
-import { submitQuiz, submitAssignment } from "./actions";
+import { submitQuiz, submitAssignment } from "../actions";
 
 type Option={id:string;label:string};
 type Question={id:string;prompt:string;marks:number;assessment_options:Option[]};
