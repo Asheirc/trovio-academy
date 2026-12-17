@@ -20,14 +20,20 @@ export async function enrolInCourse(formData: FormData) {
   if (!course) redirect("/courses");
 
   const admin = createAdminSupabaseClient();
-  const { error } = await admin.from("enrollments").upsert({
-    student_id: userId,
-    course_id: courseId,
-    status: "active",
-  }, { onConflict: "student_id,course_id" });
+  const { data: existing } = await admin.from("enrollments")
+    .select("id,status").eq("student_id", userId).eq("course_id", courseId).maybeSingle();
 
-  if (error) redirect(`/enroll/${courseId}?error=failed`);
+  if (existing?.status === "active" || existing?.status === "completed") {
+    redirect(`/dashboard/courses/${courseId}`);
+  }
+  if (existing?.status === "pending") redirect(`/enroll/${courseId}?pending=1`);
+
+  const result = existing
+    ? await admin.from("enrollments").update({ status: "pending", enrolled_at: new Date().toISOString() }).eq("id", existing.id)
+    : await admin.from("enrollments").insert({ student_id: userId, course_id: courseId, status: "pending" });
+
+  if (result.error) redirect(`/enroll/${courseId}?error=failed`);
+  revalidatePath("/admin/students");
   revalidatePath("/dashboard");
-  revalidatePath(`/dashboard/courses/${courseId}`);
-  redirect(`/dashboard/courses/${courseId}`);
+  redirect(`/enroll/${courseId}?pending=1`);
 }
