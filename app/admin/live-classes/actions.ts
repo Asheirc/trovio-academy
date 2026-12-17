@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { EgressClient, EncodedFileOutput, S3Upload } from "livekit-server-sdk";
+import { EgressClient, EncodedFileOutput, RoomServiceClient, S3Upload } from "livekit-server-sdk";
 import { createClient } from "@/lib/supabase/server";
 
 function localTimeToUtc(value: string, timeZone: string) {
@@ -39,7 +39,7 @@ function recordingConfig() {
   const accessKey = process.env.SUPABASE_S3_ACCESS_KEY;
   const secretKey = process.env.SUPABASE_S3_SECRET_KEY;
   if (!url || !apiKey || !apiSecret || !process.env.NEXT_PUBLIC_SUPABASE_URL || !accessKey || !secretKey) return null;
-  return { egress: new EgressClient(url, apiKey, apiSecret), endpoint, accessKey, secretKey };
+  return { egress: new EgressClient(url, apiKey, apiSecret), rooms: new RoomServiceClient(url, apiKey, apiSecret), endpoint, accessKey, secretKey };
 }
 
 export async function createLiveClass(formData: FormData) {
@@ -101,6 +101,12 @@ export async function updateLiveClassStatus(formData: FormData) {
           }),
         },
       });
+      // Ensure the LiveKit room exists before starting room-composite egress.
+      // The Start button may be clicked before the instructor opens the classroom.
+      const existingRooms = await config.rooms.listRooms([liveClass.room_name]);
+      if (!existingRooms.some((room) => room.name === liveClass.room_name)) {
+        await config.rooms.createRoom({ name: liveClass.room_name, emptyTimeout: 600, maxParticipants: 100 });
+      }
       const egressInfo = await config.egress.startRoomCompositeEgress(liveClass.room_name, output, { layout: "grid" });
       const { error } = await supabase.from("live_classes").update({
         status: "live", started_at: new Date().toISOString(), ended_at: null,
