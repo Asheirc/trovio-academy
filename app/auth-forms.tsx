@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 type Mode = "login" | "register" | "forgot" | "reset";
 const content = {
@@ -11,7 +11,7 @@ const content = {
  reset:{eyebrow:"NEW PASSWORD",title:"Choose a new password.",desc:"Use at least 8 characters for your new password.",button:"Update password"}
 };
 export default function AuthForm({mode}:{mode:Mode}) {
- const router=useRouter(); const supabase=createClient();
+ const router=useRouter(); const searchParams=useSearchParams(); const rawCourseId=searchParams.get("courseId") || ""; const courseId=/^[0-9a-f-]{36}$/i.test(rawCourseId)?rawCourseId:""; const nextPath=courseId?`/enroll/${courseId}`:"/dashboard"; const supabase=createClient();
  const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
  const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
  async function loginAsAdmin() {
@@ -34,9 +34,9 @@ export default function AuthForm({mode}:{mode:Mode}) {
   e.preventDefault(); setBusy(true); setError(""); setNotice("");
   try {
    if(mode==="register") {
-    const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:name.trim()},emailRedirectTo:`${window.location.origin}/auth/callback?next=/dashboard`}});
+    const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:name.trim()},emailRedirectTo:`${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`}});
     if(error) throw error;
-    if(data.session){router.replace("/dashboard");router.refresh();} else setNotice("Account created. Please check your email and confirm your address before logging in.");
+    if(data.session){router.replace(nextPath);router.refresh();} else setNotice("Account created. Please check your email and confirm your address before logging in.");
    } else if(mode==="login") {
     const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password}); if(error) throw error;
     router.replace("/dashboard");router.refresh();
