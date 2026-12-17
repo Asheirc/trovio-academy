@@ -14,6 +14,22 @@ export default function AuthForm({mode}:{mode:Mode}) {
  const router=useRouter(); const supabase=createClient();
  const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
  const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
+ async function loginAsAdmin() {
+  setError(""); setNotice("");
+  if (!email.trim() || !password) { setError("Enter your admin email and password first."); return; }
+  setBusy(true);
+  try {
+   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+   if (error) throw error;
+   const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+   if (profileError || profile?.role !== "admin") {
+    await supabase.auth.signOut();
+    throw new Error("This account does not have administrator access. Please use Student Login.");
+   }
+   router.replace("/admin"); router.refresh();
+  } catch(err) { setError(err instanceof Error ? err.message : "Admin login failed. Please try again."); }
+  finally { setBusy(false); }
+ }
  async function submit(e:FormEvent<HTMLFormElement>) {
   e.preventDefault(); setBusy(true); setError(""); setNotice("");
   try {
@@ -44,6 +60,7 @@ export default function AuthForm({mode}:{mode:Mode}) {
    {["login","register","reset"].includes(mode)&&<label>{mode==="reset"?"New password":"Password"}<input type="password" autoComplete={mode==="login"?"current-password":"new-password"} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>}
    {error&&<p className="auth-message auth-error" role="alert">{error}</p>}{notice&&<p className="auth-message auth-success" role="status">{notice}</p>}
    <button className="button button-green auth-submit" type="submit" disabled={busy}>{busy?"Please wait…":c.button}<span>↗</span></button>
+   {mode==="login"&&<button className="button auth-submit" type="button" onClick={loginAsAdmin} disabled={busy} style={{marginTop:12,background:"#263c32",color:"#fff",border:"1px solid #263c32"}}>{busy?"Please wait…":"Login as Admin"} <span>↗</span></button>}
   </form>
   {mode==="login"&&<p className="auth-help"><Link href="/forgot-password">Forgot password?</Link></p>}
   <div className="auth-switch">{mode==="login"?<>New to TROVIO Academy? <Link href="/register">Create an account</Link></>:mode==="register"?<>Already have an account? <Link href="/login">Log in</Link></>:mode==="forgot"?<>Remembered your password? <Link href="/login">Log in</Link></>:<>Back to <Link href="/login">login</Link></>}</div>
