@@ -1,2 +1,3 @@
+import { Suspense } from "react";
 import AuthForm from "../auth-forms";
-export default function LoginPage(){return <main className="auth-page"><AuthForm mode="login"/></main>;}
+export default function LoginPage(){return <main className="auth-page"><Suspense fallback={<div className="auth-card">Loading…</div>}><AuthForm mode="login"/></Suspense></main>;}
