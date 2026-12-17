@@ -55,7 +55,7 @@ export default async function AdminCourseBuilderPage({ params, searchParams }: P
         <Link className="admin-back" href="/admin">← Back to courses</Link>
         <div className="admin-heading" style={{ marginTop: 22 }}>
           <div><span className="admin-kicker">COURSE BUILDER · {course.status.toUpperCase()}</span><h1>{course.title}</h1><p>Add and organise the learning content students will see inside this course.</p></div>
-          <Link className="button button-green" href={`/dashboard/courses/${course.id}`}>Student course view ↗</Link>
+          <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="button button-primary" href={`/admin/courses/${course.id}/assessments`}>Exams & Assignments ↗</Link><Link className="button button-green" href={`/dashboard/courses/${course.id}`}>Student course view ↗</Link></div>
         </div>
         {query.error && <p className="admin-error">{errors[query.error] || "Something went wrong while saving."}</p>}
         {query.saved && <p className="admin-notice">{notices[query.saved] || "Changes saved."}</p>}
