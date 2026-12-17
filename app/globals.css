@@ -137,3 +137,37 @@ h2 { margin: 17px 0 0; color: var(--navy); font: 800 clamp(36px,4vw,52px)/1.12 M
   .approach-section { grid-template-columns: 1fr; gap: 42px; }
   .footer { align-items: flex-start; flex-direction: column; padding: 25px 7%; }
 }
+
+
+/* TROVIO Academy authentication and student dashboard */
+.auth-page { min-height:100vh; display:grid; place-items:center; padding:48px 20px; background:var(--cream); }
+.auth-card { width:min(100%,470px); padding:44px; background:#fff; border:1px solid var(--line); box-shadow:0 24px 70px rgba(20,35,59,.07); }
+.auth-brand { display:inline-flex; align-items:center; gap:10px; margin-bottom:48px; }
+.auth-eyebrow { margin-bottom:14px; }
+.auth-card h1 { margin:0 0 12px; color:var(--navy); font:800 clamp(34px,6vw,43px)/1.1 Manrope,sans-serif; letter-spacing:-.055em; }
+.auth-subtitle { margin:0 0 30px; color:var(--muted); font-size:13px; line-height:1.75; }
+.auth-form { display:grid; gap:18px; }
+.auth-form label { display:grid; gap:8px; color:var(--navy); font-size:11px; font-weight:700; }
+.auth-form input { width:100%; height:48px; padding:0 14px; border:1px solid var(--line); border-radius:4px; outline:none; background:#fff; color:var(--ink); font:400 13px "DM Sans",sans-serif; }
+.auth-form input:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(49,93,72,.09); }
+.auth-submit { width:100%; margin-top:4px; border:0; cursor:pointer; font-family:inherit; }
+.auth-submit:disabled { opacity:.65; cursor:wait; }
+.auth-message { margin:0; padding:12px; border-radius:4px; font-size:11px; line-height:1.6; }
+.auth-error { color:#9b3434; background:#fff0ee; }
+.auth-success { color:#285b3b; background:#edf6ef; }
+.auth-help { margin:16px 0 0; text-align:right; font-size:11px; }
+.auth-help a,.auth-switch a { color:var(--green); font-weight:700; }
+.auth-switch { margin-top:25px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); text-align:center; font-size:11px; line-height:1.8; }
+.auth-back { display:block; margin-top:25px; color:#78837c; text-align:center; font-size:10px; }
+.dashboard-page { min-height:100vh; padding:0 7%; background:var(--cream); }
+.dashboard-topbar { height:82px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); }
+.dashboard-panel { max-width:920px; margin:70px auto; padding:48px; background:#fff; border:1px solid var(--line); }
+.dashboard-panel h1 { margin:16px 0; color:var(--navy); font:800 clamp(38px,5vw,56px)/1.08 Manrope,sans-serif; letter-spacing:-.06em; }
+.dashboard-intro,.dashboard-panel>p:not(.eyebrow) { color:var(--muted); font-size:13px; line-height:1.8; }
+.dashboard-empty { margin-top:42px; padding:38px; background:var(--paper); border:1px solid var(--line); }
+.dashboard-empty-icon { color:var(--green); font-size:28px; }
+.dashboard-empty h2 { margin:15px 0 10px; font-size:27px; }
+.dashboard-empty p { max-width:520px; color:var(--muted); font-size:12px; line-height:1.8; }
+.dashboard-empty .button { margin-top:12px; }
+.dashboard-footer { padding:20px 0; color:#879188; text-align:center; font-size:9px; }
+@media(max-width:600px) { .auth-card { padding:30px 23px; } .auth-brand { margin-bottom:36px; } .dashboard-page { padding:0 5%; } .dashboard-panel { margin:35px auto; padding:27px 22px; } .dashboard-empty { padding:25px 20px; } .dashboard-topbar { height:72px; } }
