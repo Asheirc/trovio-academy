@@ -19,7 +19,7 @@ export function QuizForm({courseId,assessmentId,questions}:{courseId:string;asse
       </div>
     </fieldset>)}
     <button className="button button-green" type="submit">Submit answers & view result ↗</button>
-    <p style={{fontSize:12,color:"#68756d"}}>You can submit this quiz once. Please review your answers before submitting.</p>
+    <p style={{fontSize:12,color:"#68756d"}}>You may retake this quiz if you score below 60%. A certificate is issued only after you pass.</p>
   </form>;
 }
 
