@@ -88,6 +88,8 @@ export async function submitAssignment(formData: FormData) {
   if (!assessment || assessment.kind !== "assignment" || assessment.status !== "published" || (assessment.due_at && new Date(assessment.due_at) < new Date())) {
     redirect(`/dashboard/courses/${courseId}/assessments`);
   }
+  const { data: previous } = await admin.from("assignment_submissions").select("id,status").eq("assessment_id", assessmentId).eq("student_id", userId).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+  if (previous && previous.status !== "failed") redirect("/dashboard/courses/" + courseId + "/assessments/" + assessmentId + "?error=already");
   const { error } = await admin.from("assignment_submissions").insert({
     assessment_id: assessmentId, student_id: userId,
     submission_text: submissionText || null, submission_url: submissionUrl,
