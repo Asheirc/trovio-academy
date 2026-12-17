@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LessonPlayer from "./lesson-player";
 
 type PageProps = {
@@ -41,18 +42,19 @@ export default async function StudentCoursePage({ params }: PageProps) {
 
   if (!course) notFound();
 
+  const contentClient = isAdmin ? createAdminSupabaseClient() : supabase;
   const [{ data: sections }, { data: lessons }, { data: recordedClasses }] = await Promise.all([
-    supabase
+    contentClient
       .from("course_sections")
       .select("id, title, sort_order")
       .eq("course_id", courseId)
       .order("sort_order", { ascending: true }),
-    supabase
+    contentClient
       .from("lessons")
       .select("id, section_id, title, description, video_url, resources, duration_seconds, sort_order, is_preview")
       .eq("course_id", courseId)
       .order("sort_order", { ascending: true }),
-    supabase
+    contentClient
       .from("live_classes")
       .select("id, title, scheduled_at, duration_minutes, recording_status, status")
       .eq("course_id", courseId)
