@@ -1,122 +1,155 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ courseId: string }> };
 
-const amazonModules = [
-  { title: "Amazon Marketplace Foundations", detail: "Understand the Amazon marketplace, seller account types, Seller Central navigation and the end-to-end selling process." },
-  { title: "Seller Account Operations", detail: "Learn account setup concepts, settings, policies, performance notifications and day-to-day account health routines." },
-  { title: "Product Research & Catalogue", detail: "Explore product opportunities, category and listing requirements, product identifiers, variations and catalogue quality." },
-  { title: "Listing Creation & SEO", detail: "Build clear product detail pages with titles, bullet points, descriptions, images, keywords and search-friendly content." },
-  { title: "Inventory & Fulfilment", detail: "Understand FBA and merchant-fulfilled workflows, stock planning, shipment preparation, order handling and returns." },
-  { title: "Pricing, Promotions & Growth", detail: "Learn pricing fundamentals, deals, coupons, advertising basics, sales analysis and practical growth decisions." },
-  { title: "Reports & Account Health", detail: "Read business reports, monitor key performance indicators and identify operational issues before they affect sales." },
-];
+function durationLabel(seconds: number | null) {
+  if (!seconds || seconds <= 0) return "Video lesson";
+  const minutes = Math.ceil(seconds / 60);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
+}
 
 export default async function PublicCourseDetailPage({ params }: PageProps) {
   const { courseId } = await params;
   const supabase = await createClient();
-  const { data: course } = await supabase
-    .from("courses")
-    .select("id, title, short_description, description, category, level, language")
-    .eq("id", courseId)
-    .eq("status", "published")
-    .maybeSingle();
-
+  const [{ data: course }, { data: authData }] = await Promise.all([
+    supabase.from("courses")
+      .select("id, title, short_description, description, category, level, language, price_inr, price_aed")
+      .eq("id", courseId).eq("status", "published").not("published_at", "is", null).maybeSingle(),
+    supabase.auth.getClaims(),
+  ]);
   if (!course) notFound();
 
-  const isAmazon = course.title.toLowerCase().includes("amazon");
-  const modules = isAmazon
-    ? amazonModules
-    : [
-        { title: "Programme foundations", detail: "Understand the core concepts, tools and workflows covered in this learning programme." },
-        { title: "Practical operations", detail: "Follow structured lessons and examples to understand how the process works in real business situations." },
-        { title: "Performance & improvement", detail: "Learn how to review outcomes, identify opportunities and improve your operating approach." },
-      ];
+  const userId = authData?.claims?.sub;
+  let isEnrolled = false;
+  if (userId) {
+    const { data: enrollment } = await supabase.from("enrollments")
+      .select("id,status").eq("student_id", userId).eq("course_id", courseId)
+      .in("status", ["active", "completed"]).maybeSingle();
+    isEnrolled = Boolean(enrollment);
+  }
+
+  // Read only curriculum metadata with the server-only service client. Video URLs and resources are never sent to this public page.
+  const admin = createAdminSupabaseClient();
+  const [{ data: sections }, { data: lessons }] = await Promise.all([
+    admin.from("course_sections").select("id,title,sort_order").eq("course_id", courseId).order("sort_order"),
+    admin.from("lessons").select("id,section_id,title,description,duration_seconds,sort_order,is_preview").eq("course_id", courseId).order("sort_order"),
+  ]);
+  const lessonsBySection = new Map<string, typeof lessons>();
+  for (const lesson of lessons ?? []) {
+    const list = lessonsBySection.get(lesson.section_id) ?? [];
+    list.push(lesson);
+    lessonsBySection.set(lesson.section_id, list);
+  }
+  const lessonCount = lessons?.length ?? 0;
+  const totalMinutes = (lessons ?? []).reduce((sum, lesson) => sum + (lesson.duration_seconds ?? 0), 0);
+  const courseIdSafe = course.id;
 
   return (
     <main className="dashboard-page">
       <header className="dashboard-topbar">
         <Link className="brand" href="/" aria-label="TROVIO Academy home">
-          <span className="brand-mark">T</span>
-          <span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span>
+          <span className="brand-mark">T</span><span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span>
         </Link>
         <div className="dashboard-top-actions">
           <Link href="/courses">All programmes</Link>
-          <Link href="/login">Log in</Link>
+          {userId ? <Link href="/dashboard">My dashboard</Link> : <Link href="/login">Log in</Link>}
         </div>
       </header>
 
       <section className="dashboard-panel">
         <Link className="text-link" href="/courses">← Back to all programmes</Link>
-        <div style={{ marginTop: 32, maxWidth: 850 }}>
+        <div style={{ marginTop: 32, maxWidth: 900 }}>
           <p className="eyebrow">{course.category || "TROVIO ACADEMY PROGRAMME"}</p>
           <h1>{course.title}</h1>
-          <p className="dashboard-intro" style={{ marginTop: 16 }}>
-            {course.short_description || course.description || "A practical learning programme from TROVIO Academy."}
-          </p>
+          <p className="dashboard-intro" style={{ marginTop: 16 }}>{course.short_description || "A practical learning programme from TROVIO Academy."}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 22 }}>
             <span className="course-meta"><span>{course.level || "All levels"}</span></span>
             <span className="course-meta"><span>{course.language || "Language details available in class"}</span></span>
-            <span className="course-meta"><span>Structured video lessons</span></span>
+            <span className="course-meta"><span>{lessonCount} lessons</span></span>
+            {totalMinutes > 0 ? <span className="course-meta"><span>{Math.ceil(totalMinutes / 60)}+ learning hours</span></span> : null}
           </div>
+          {(course.price_inr || course.price_aed) ? (
+            <p style={{ marginTop: 18, fontWeight: 700, fontSize: 20 }}>
+              {course.price_inr ? `₹${course.price_inr.toLocaleString("en-IN")}` : ""}
+              {course.price_inr && course.price_aed ? "  ·  " : ""}
+              {course.price_aed ? `AED ${course.price_aed.toLocaleString("en-AE")}` : ""}
+            </p>
+          ) : null}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 28 }}>
-            <Link className="button button-green" href="/register">Enquire / Get started <span>↗</span></Link>
-            <Link className="button button-dark" href="/login">Student login</Link>
+            {isEnrolled ? (
+              <Link className="button button-green" href={`/dashboard/courses/${courseIdSafe}`}>Go to your course <span>↗</span></Link>
+            ) : userId ? (
+              <Link className="button button-green" href={`/enroll/${courseIdSafe}`}>Enrol in this programme <span>↗</span></Link>
+            ) : (
+              <>
+                <Link className="button button-green" href={`/register?courseId=${courseIdSafe}`}>Create account & enrol <span>↗</span></Link>
+                <Link className="button button-dark" href={`/login?courseId=${courseIdSafe}`}>Already have an account? Log in</Link>
+              </>
+            )}
           </div>
         </div>
 
         {course.description ? (
-          <section style={{ marginTop: 48, maxWidth: 850 }}>
+          <section style={{ marginTop: 48, maxWidth: 900 }}>
             <p className="eyebrow">ABOUT THIS PROGRAMME</p>
             <p style={{ lineHeight: 1.85, whiteSpace: "pre-wrap", marginTop: 12 }}>{course.description}</p>
           </section>
         ) : null}
 
-        <section style={{ marginTop: 52 }}>
-          <p className="eyebrow">LEARNING ROADMAP</p>
-          <h2 style={{ marginTop: 8 }}>What you’ll learn</h2>
-          <p style={{ color: "#66736a", marginTop: 8, maxWidth: 680 }}>
-            A structured path that takes you from the fundamentals to confident day-to-day operations.
-          </p>
-          <div style={{ display: "grid", gap: 14, marginTop: 24, maxWidth: 900 }}>
-            {modules.map((module, index) => (
-              <article key={module.title} className="dashboard-empty" style={{ marginTop: 0, display: "grid", gridTemplateColumns: "48px 1fr", gap: 16 }}>
-                <span style={{ color: "#55705f", fontWeight: 700, fontSize: 18 }}>{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <h3>{module.title}</h3>
-                  <p style={{ marginTop: 7, lineHeight: 1.7 }}>{module.detail}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section style={{ marginTop: 52, maxWidth: 900 }}>
-          <p className="eyebrow">WHO IS THIS FOR?</p>
-          <h2 style={{ marginTop: 8 }}>Designed for practical learners</h2>
-          <div className="dashboard-course-list" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14, marginTop: 20 }}>
-            {(isAmazon
-              ? ["Beginners entering e-commerce", "Existing Amazon sellers", "E-commerce executives", "Brand owners and entrepreneurs"]
-              : ["Beginners exploring the subject", "Working professionals", "Business owners and founders", "Career-focused learners"]
-            ).map((item) => (
-              <div className="dashboard-empty" key={item} style={{ marginTop: 0 }}>
-                <p>✳ {item}</p>
-              </div>
-            ))}
-          </div>
+        <section style={{ marginTop: 52, maxWidth: 1000 }}>
+          <p className="eyebrow">FULL COURSE CURRICULUM</p>
+          <h2 style={{ marginTop: 8 }}>What’s inside this programme</h2>
+          <p style={{ color: "#66736a", marginTop: 8, maxWidth: 700 }}>Explore the modules and lesson titles before you enrol. Lesson videos and downloadable materials become available inside the student learning room after enrolment.</p>
+          {sections && sections.length > 0 ? (
+            <div style={{ display: "grid", gap: 14, marginTop: 24 }}>
+              {sections.map((section, index) => {
+                const sectionLessons = lessonsBySection.get(section.id) ?? [];
+                return (
+                  <article key={section.id} className="dashboard-empty" style={{ marginTop: 0 }}>
+                    <p className="eyebrow">MODULE {String(index + 1).padStart(2, "0")} · {sectionLessons.length} LESSON{sectionLessons.length === 1 ? "" : "S"}</p>
+                    <h3 style={{ marginTop: 6 }}>{section.title}</h3>
+                    {sectionLessons.length ? (
+                      <ol style={{ display: "grid", gap: 10, margin: "16px 0 0", paddingLeft: 22 }}>
+                        {sectionLessons.map((lesson, lessonIndex) => (
+                          <li key={lesson.id} style={{ paddingLeft: 4 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                              <strong>{lesson.title || `Lesson ${lessonIndex + 1}`}</strong>
+                              <span style={{ color: "#66736a", fontSize: 13 }}>{durationLabel(lesson.duration_seconds)}{lesson.is_preview ? " · Preview" : ""}</span>
+                            </div>
+                            {lesson.description ? <p style={{ marginTop: 5, lineHeight: 1.65, color: "#66736a" }}>{lesson.description}</p> : null}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : <p style={{ marginTop: 10, color: "#66736a" }}>Lessons for this module are being prepared.</p>}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="dashboard-empty" style={{ marginTop: 20 }}>
+              <h3>Course curriculum is being prepared.</h3>
+              <p>The instructor is adding modules and lessons. Please check back soon.</p>
+            </div>
+          )}
         </section>
 
         <section className="dashboard-empty" style={{ marginTop: 52 }}>
-          <p className="eyebrow">TAKE THE NEXT STEP</p>
-          <h2>Ready to start learning?</h2>
-          <p>Create your student account to get started with TROVIO Academy.</p>
+          <p className="eyebrow">ENROLMENT</p>
+          <h2>{isEnrolled ? "You’re already enrolled." : "Ready to start learning?"}</h2>
+          <p>{isEnrolled ? "Your learning room is ready. Continue from your student dashboard." : "Create your student account or log in to enrol and access the course learning room."}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 18 }}>
-            <Link className="button button-green" href="/register">Create student account <span>↗</span></Link>
-            <Link className="text-link" href="/courses">Explore other programmes →</Link>
+            {isEnrolled ? (
+              <Link className="button button-green" href={`/dashboard/courses/${courseIdSafe}`}>Open learning room ↗</Link>
+            ) : userId ? (
+              <Link className="button button-green" href={`/enroll/${courseIdSafe}`}>Enrol now ↗</Link>
+            ) : (
+              <Link className="button button-green" href={`/register?courseId=${courseIdSafe}`}>Create student account ↗</Link>
+            )}
           </div>
         </section>
       </section>
