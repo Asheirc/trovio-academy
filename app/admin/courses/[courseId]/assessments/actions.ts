@@ -140,7 +140,7 @@ export async function reviewAssignment(formData: FormData) {
     const { data: existing } = await admin.from("certificates").select("id").eq("assessment_id", submission.assessment_id).eq("student_id", submission.student_id).maybeSingle();
     if (!existing && enrollment) {
       const certificateNumber = "TRV-" + new Date().getFullYear() + "-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
-      await admin.from("certificates").insert({ enrollment_id: enrollment.id, student_id: submission.student_id, course_id: courseId, assessment_id: submission.assessment_id, certificate_number: certificateNumber });
+      await admin.from("certificates").insert({ enrollment_id: null, student_id: submission.student_id, course_id: courseId, assessment_id: submission.assessment_id, certificate_number: certificateNumber });
     }
   }
   revalidatePath("/dashboard/certificates");
