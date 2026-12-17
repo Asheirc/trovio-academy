@@ -16,7 +16,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
 
   const [{ data: courses }, { data: classes }, params] = await Promise.all([
     supabase.from("courses").select("id,title").order("created_at", { ascending: false }),
-    supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status").order("scheduled_at", { ascending: false }),
+    supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone").order("scheduled_at", { ascending: false }),
     searchParams,
   ]);
   const courseNames = new Map((courses || []).map((course) => [course.id, course.title]));
@@ -54,7 +54,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
           <tbody>{classes.map((liveClass) => <tr key={liveClass.id}>
             <td><strong>{liveClass.title}</strong><small>{liveClass.duration_minutes} minutes</small></td>
             <td>{courseNames.get(liveClass.course_id) || "Course"}</td>
-            <td>{new Date(liveClass.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" })} UAE</td>
+            <td>{new Date(liveClass.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: liveClass.time_zone })} {liveClass.time_zone}</td>
             <td><span className={"admin-status live-status-" + liveClass.status}>{liveClass.status}</span></td>
             <td className="live-action-cell">
               {liveClass.status !== "ended" && liveClass.status !== "cancelled" && <Link className="live-action-link" href={"/live/" + liveClass.id}>Open room</Link>}
