@@ -1,0 +1,52 @@
+"use client";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+type Mode = "login" | "register" | "forgot" | "reset";
+const content = {
+ login:{eyebrow:"WELCOME BACK",title:"Continue learning.",desc:"Sign in to pick up where you left off.",button:"Log in"},
+ register:{eyebrow:"START YOUR JOURNEY",title:"Create your account.",desc:"Join TROVIO Academy and build skills that move you forward.",button:"Create account"},
+ forgot:{eyebrow:"ACCOUNT RECOVERY",title:"Reset your password.",desc:"We’ll email you a secure link to choose a new password.",button:"Send reset link"},
+ reset:{eyebrow:"NEW PASSWORD",title:"Choose a new password.",desc:"Use at least 8 characters for your new password.",button:"Update password"}
+};
+export default function AuthForm({mode}:{mode:Mode}) {
+ const router=useRouter(); const supabase=createClient();
+ const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
+ const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
+ async function submit(e:FormEvent<HTMLFormElement>) {
+  e.preventDefault(); setBusy(true); setError(""); setNotice("");
+  try {
+   if(mode==="register") {
+    const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:name.trim()},emailRedirectTo:`${window.location.origin}/auth/callback?next=/dashboard`}});
+    if(error) throw error;
+    if(data.session){router.replace("/dashboard");router.refresh();} else setNotice("Account created. Please check your email and confirm your address before logging in.");
+   } else if(mode==="login") {
+    const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password}); if(error) throw error;
+    router.replace("/dashboard");router.refresh();
+   } else if(mode==="forgot") {
+    const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:`${window.location.origin}/auth/callback?next=/reset-password`}); if(error) throw error;
+    setNotice("If an account exists for this email, a password reset link has been sent.");
+   } else {
+    const {error}=await supabase.auth.updateUser({password}); if(error) throw error;
+    setNotice("Password updated. You can now log in."); window.setTimeout(()=>router.replace("/login"),1200);
+   }
+  } catch(err) {setError(err instanceof Error?err.message:"Something went wrong. Please try again.");}
+  finally {setBusy(false);}
+ }
+ const c=content[mode];
+ return <div className="auth-card">
+  <Link className="auth-brand" href="/"><span className="brand-mark">T</span><span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span></Link>
+  <div className="eyebrow auth-eyebrow">{c.eyebrow}</div><h1>{c.title}</h1><p className="auth-subtitle">{c.desc}</p>
+  <form className="auth-form" onSubmit={submit}>
+   {mode==="register"&&<label>Full name<input autoComplete="name" required value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name"/></label>}
+   {mode!=="reset"&&<label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>}
+   {["login","register","reset"].includes(mode)&&<label>{mode==="reset"?"New password":"Password"}<input type="password" autoComplete={mode==="login"?"current-password":"new-password"} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>}
+   {error&&<p className="auth-message auth-error" role="alert">{error}</p>}{notice&&<p className="auth-message auth-success" role="status">{notice}</p>}
+   <button className="button button-green auth-submit" type="submit" disabled={busy}>{busy?"Please wait…":c.button}<span>↗</span></button>
+  </form>
+  {mode==="login"&&<p className="auth-help"><Link href="/forgot-password">Forgot password?</Link></p>}
+  <div className="auth-switch">{mode==="login"?<>New to TROVIO Academy? <Link href="/register">Create an account</Link></>:mode==="register"?<>Already have an account? <Link href="/login">Log in</Link></>:mode==="forgot"?<>Remembered your password? <Link href="/login">Log in</Link></>:<>Back to <Link href="/login">login</Link></>}</div>
+  <Link className="auth-back" href="/">← Back to home</Link>
+ </div>;
+}
