@@ -52,8 +52,8 @@ export default async function AdminPage({ searchParams }: Props) {
           {!courses?.length ? (
             <div className="admin-empty"><span>✳</span><h3>No courses created yet</h3><p>Create your first programme to begin building the academy catalogue.</p><Link className="text-link" href="/admin/courses/new">Create your first course →</Link></div>
           ) : (
-            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Course</th><th>Status</th><th>India</th><th>UAE</th><th>Created</th></tr></thead><tbody>
-              {courses.map((course) => <tr key={course.id}><td><strong>{course.title}</strong><small>/{course.slug}</small></td><td><span className={`admin-status status-${course.status}`}>{course.status}</span></td><td>₹{course.price_inr}</td><td>AED {course.price_aed}</td><td>{new Date(course.created_at).toLocaleDateString("en-GB")}</td></tr>)}
+            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Course</th><th>Status</th><th>India</th><th>UAE</th><th>Created</th><th>Content</th></tr></thead><tbody>
+              {courses.map((course) => <tr key={course.id}><td><strong>{course.title}</strong><small>/{course.slug}</small></td><td><span className={`admin-status status-${course.status}`}>{course.status}</span></td><td>₹{course.price_inr}</td><td>AED {course.price_aed}</td><td>{new Date(course.created_at).toLocaleDateString("en-GB")}</td><td><Link className="text-link" href={`/admin/courses/${course.id}`}>Build course ↗</Link></td></tr>)}
             </tbody></table></div>
           )}
         </section>
