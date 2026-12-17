@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
       ...(isTeacher ? { roomAdmin: true } : {}),
     });
     const participantToken = await accessToken.toJwt();
-    return NextResponse.json({ serverUrl, participantToken }, { status: 201 });
+    return NextResponse.json({ serverUrl, participantToken, isTeacher }, { status: 201 });
   } catch (error) {
     console.error("LiveKit token error:", error);
     return NextResponse.json({ error: "Unable to prepare the live classroom. Please try again." }, { status: 500 });
