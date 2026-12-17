@@ -71,15 +71,21 @@ export default async function DashboardPage() {
         {courseList.length > 0 ? (
           <div className="dashboard-course-list" style={{ marginTop: 32, display: "grid", gap: 16 }}>
             {courseList.map((course) => (
-              <article key={course.id} className="dashboard-empty" style={{ marginTop: 0 }}>
-                <p className="eyebrow">{course.category || "YOUR COURSE"} · {(course.level || "ALL LEVELS").toUpperCase()}</p>
-                <h2>{course.title}</h2>
-                <p>{course.short_description || "Your enrolled learning programme."}</p>
-                <p style={{ color: "#315d48", fontWeight: 700 }}>
-                  {course.enrollmentStatus === "completed" ? "Course completed" : "Enrollment active"}
-                </p>
-                <p>Lessons and course materials will appear here as they are added by your instructor.</p>
-              </article>
+              <Link
+                key={course.id}
+                href={`/dashboard/courses/${course.id}`}
+                style={{ display: "block", color: "inherit", textDecoration: "none" }}
+              >
+                <article className="dashboard-empty" style={{ marginTop: 0, cursor: "pointer" }}>
+                  <p className="eyebrow">{course.category || "YOUR COURSE"} · {(course.level || "ALL LEVELS").toUpperCase()}</p>
+                  <h2>{course.title}</h2>
+                  <p>{course.short_description || "Your enrolled learning programme."}</p>
+                  <p style={{ color: "#315d48", fontWeight: 700 }}>
+                    {course.enrollmentStatus === "completed" ? "Course completed" : "Enrollment active"}
+                  </p>
+                  <p>Open course and view curriculum →</p>
+                </article>
+              </Link>
             ))}
           </div>
         ) : (
