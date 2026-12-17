@@ -90,6 +90,8 @@ export default async function StudentCoursePage({ params }: PageProps) {
           <span style={{ color: "#55705f" }}>{completedCount} completed · Enrollment {enrollment.status}</span>
         </div>
 
+        <div style={{ marginTop: 24, display: "flex", gap: 12, flexWrap: "wrap" }}><Link className="button button-primary" href={`/dashboard/courses/${courseId}/assessments`}>Exams & Assignments →</Link><Link className="button button-primary" href="/dashboard/live-classes">Join live classes →</Link></div>
+
         <div style={{ marginTop: 32 }}>
           <h2>Course learning room</h2>
           {sections && sections.length > 0 && lessonCount > 0 ? (
