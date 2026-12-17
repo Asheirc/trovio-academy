@@ -48,8 +48,8 @@ export default async function CoursesPage() {
                 <h2>{course.title}</h2>
                 <p>{course.short_description || "A structured programme from TROVIO Academy."}</p>
                 {course.language ? <p>Language: {course.language}</p> : null}
-                <Link className="button button-green" href="/login">
-                  Log in to access course <span>↗</span>
+                <Link className="button button-green" href={`/courses/${course.id}`}>
+                  View programme details <span>↗</span>
                 </Link>
               </article>
             ))}
