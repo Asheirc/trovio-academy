@@ -63,7 +63,7 @@ export default function AuthForm({mode}:{mode:Mode}) {
    {mode==="login"&&<button className="button auth-submit" type="button" onClick={loginAsAdmin} disabled={busy} style={{marginTop:12,background:"#263c32",color:"#fff",border:"1px solid #263c32"}}>{busy?"Please wait…":"Login as Admin"} <span>↗</span></button>}
   </form>
   {mode==="login"&&<p className="auth-help"><Link href="/forgot-password">Forgot password?</Link></p>}
-  <div className="auth-switch">{mode==="login"?<>New to TROVIO Academy? <Link href="/register">Create an account</Link></>:mode==="register"?<>Already have an account? <Link href="/login">Log in</Link></>:mode==="forgot"?<>Remembered your password? <Link href="/login">Log in</Link></>:<>Back to <Link href="/login">login</Link></>}</div>
+  <div className="auth-switch">{mode==="login"?<>New to TROVIO Academy? <Link href={courseId?`/register?courseId=${courseId}`:"/register"}>Create an account</Link></>:mode==="register"?<>Already have an account? <Link href={courseId?`/login?courseId=${courseId}`:"/login"}>Log in</Link></>:mode==="forgot"?<>Remembered your password? <Link href="/login">Log in</Link></>:<>Back to <Link href="/login">login</Link></>}</div>
   <Link className="auth-back" href="/">← Back to home</Link>
  </div>;
 }
