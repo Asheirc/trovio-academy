@@ -173,7 +173,7 @@ export default async function Home() {
           <span className="brand-mark">T</span>
           <span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span>
         </a>
-        <span>© {new Date().getFullYear()} TROVIO E-Commerce Solution</span>
+        <span>© {new Date().getFullYear()} TROVIO INCORPORATION</span>
         <div><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div>
       </footer>
     </main>
