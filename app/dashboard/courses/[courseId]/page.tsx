@@ -14,6 +14,13 @@ export default async function StudentCoursePage({ params }: PageProps) {
   const userId = authData?.claims?.sub;
   if (!userId) redirect("/login");
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  const isAdmin = profile?.role === "admin";
+
   const { data: enrollment } = await supabase
     .from("enrollments")
     .select("status, enrolled_at")
@@ -22,14 +29,15 @@ export default async function StudentCoursePage({ params }: PageProps) {
     .in("status", ["active", "completed"])
     .maybeSingle();
 
-  if (!enrollment) notFound();
+  // Admins can preview a course from the Course Builder without enrolling.
+  if (!isAdmin && !enrollment) notFound();
 
-  const { data: course } = await supabase
+  let courseQuery = supabase
     .from("courses")
     .select("id, title, short_description, description, category, level, language")
-    .eq("id", courseId)
-    .eq("status", "published")
-    .maybeSingle();
+    .eq("id", courseId);
+  if (!isAdmin) courseQuery = courseQuery.eq("status", "published");
+  const { data: course } = await courseQuery.maybeSingle();
 
   if (!course) notFound();
 
@@ -87,7 +95,7 @@ export default async function StudentCoursePage({ params }: PageProps) {
 
         <div style={{ marginTop: 28, padding: 18, borderRadius: 14, background: "#f4f6f2", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <strong>{lessonCount} lessons</strong>
-          <span style={{ color: "#55705f" }}>{completedCount} completed · Enrollment {enrollment.status}</span>
+          <span style={{ color: "#55705f" }}>{completedCount} completed · {isAdmin ? "Admin preview" : `Enrollment ${enrollment?.status}`}</span>
         </div>
 
         <div style={{ marginTop: 24, display: "flex", gap: 12, flexWrap: "wrap" }}><Link className="button button-primary" href={`/dashboard/courses/${courseId}/assessments`}>Exams & Assignments →</Link><Link className="button button-primary" href="/dashboard/live-classes">Join live classes →</Link></div>
