@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { EgressClient, EncodedFileOutput, S3Upload } from "livekit-server-sdk";
 import { createClient } from "@/lib/supabase/server";
 
 function localTimeToUtc(value: string, timeZone: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
   if (!match) throw new Error("Invalid date");
   const [year, month, day, hour, minute] = match.slice(1).map(Number);
   let guess = Date.UTC(year, month - 1, day, hour, minute);
@@ -28,6 +29,17 @@ async function requireAdmin() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
   if (profile?.role !== "admin") redirect("/dashboard");
   return { supabase, userId };
+}
+
+function recordingConfig() {
+  const url = process.env.LIVEKIT_URL;
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
+  const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\\/$/, "") + "/storage/v1/s3";
+  const accessKey = process.env.SUPABASE_S3_ACCESS_KEY;
+  const secretKey = process.env.SUPABASE_S3_SECRET_KEY;
+  if (!url || !apiKey || !apiSecret || !process.env.NEXT_PUBLIC_SUPABASE_URL || !accessKey || !secretKey) return null;
+  return { egress: new EgressClient(url, apiKey, apiSecret), endpoint, accessKey, secretKey };
 }
 
 export async function createLiveClass(formData: FormData) {
@@ -64,11 +76,64 @@ export async function updateLiveClassStatus(formData: FormData) {
   const id = String(formData.get("class_id") || "");
   const status = String(formData.get("status") || "");
   if (!/^[0-9a-f-]{36}$/i.test(id) || !["live", "ended", "cancelled"].includes(status)) redirect("/admin/live-classes?error=status");
-  const update = status === "live" ? { status, started_at: new Date().toISOString(), ended_at: null }
-    : status === "ended" ? { status, ended_at: new Date().toISOString() } : { status };
-  const { error } = await supabase.from("live_classes").update(update).eq("id", id);
-  if (error) redirect("/admin/live-classes?error=save");
+
+  const { data: liveClass } = await supabase.from("live_classes")
+    .select("id,room_name,recording_egress_id,recording_status").eq("id", id).maybeSingle();
+  if (!liveClass) redirect("/admin/live-classes?error=save");
+
+  if (status === "live") {
+    if (liveClass.recording_egress_id) redirect("/admin/live-classes?error=recording_exists");
+    const config = recordingConfig();
+    if (!config) redirect("/admin/live-classes?error=recording_config");
+    const recordingPath = `${id}/class-recording.mp4`;
+    try {
+      const output = new EncodedFileOutput({
+        filepath: recordingPath,
+        output: {
+          case: "s3",
+          value: new S3Upload({
+            accessKey: config.accessKey,
+            secret: config.secretKey,
+            bucket: "class-recordings",
+            region: process.env.SUPABASE_S3_REGION || "ap-south-1",
+            endpoint: config.endpoint,
+            forcePathStyle: true,
+          }),
+        },
+      });
+      const egressInfo = await config.egress.startRoomCompositeEgress(liveClass.room_name, output, { layout: "grid" });
+      const { error } = await supabase.from("live_classes").update({
+        status: "live", started_at: new Date().toISOString(), ended_at: null,
+        recording_egress_id: egressInfo.egressId, recording_path: recordingPath,
+        recording_status: "recording", recording_error: null, recording_started_at: new Date().toISOString(),
+      }).eq("id", id);
+      if (error) {
+        await config.egress.stopEgress(egressInfo.egressId).catch(() => undefined);
+        throw error;
+      }
+    } catch (error) {
+      console.error("Live class recording start failed:", error);
+      redirect("/admin/live-classes?error=recording_start");
+    }
+  } else {
+    if (status === "ended" && liveClass.recording_egress_id) {
+      const config = recordingConfig();
+      if (!config) redirect("/admin/live-classes?error=recording_config");
+      try { await config.egress.stopEgress(liveClass.recording_egress_id); }
+      catch (error) {
+        console.error("Recording stop request failed:", error);
+        redirect("/admin/live-classes?error=recording_stop");
+      }
+    }
+    const update = status === "ended"
+      ? { status, ended_at: new Date().toISOString(), recording_status: liveClass.recording_egress_id ? "processing" : liveClass.recording_status }
+      : { status, recording_status: liveClass.recording_egress_id ? "processing" : liveClass.recording_status };
+    const { error } = await supabase.from("live_classes").update(update).eq("id", id);
+    if (error) redirect("/admin/live-classes?error=save");
+  }
+
   revalidatePath("/admin/live-classes");
   revalidatePath("/dashboard/live-classes");
+  revalidatePath("/dashboard/recorded-classes");
   redirect("/admin/live-classes?updated=1");
 }
