@@ -40,7 +40,7 @@ export default async function StudentCoursePage({ params }: PageProps) {
 
   const { data: lessons } = await supabase
     .from("lessons")
-    .select("id, section_id, title, description, duration_seconds, sort_order, is_preview")
+    .select("id, section_id, title, description, video_url, resources, duration_seconds, sort_order, is_preview")
     .eq("course_id", courseId)
     .order("sort_order", { ascending: true });
 
@@ -96,6 +96,14 @@ export default async function StudentCoursePage({ params }: PageProps) {
                             <strong>{lesson.title}</strong>
                             {lesson.duration_seconds ? <span style={{ color: "#66736a" }}> · {Math.ceil(lesson.duration_seconds / 60)} min</span> : null}
                             {lesson.description ? <p style={{ marginTop: 5 }}>{lesson.description}</p> : null}
+                            {lesson.video_url ? <p style={{ marginTop: 8 }}><a className="text-link" href={lesson.video_url} target="_blank" rel="noreferrer">Watch lesson video ↗</a></p> : null}
+                            {Array.isArray(lesson.resources) && lesson.resources.length > 0 ? (
+                              <ul style={{ marginTop: 8, paddingLeft: 18 }}>
+                                {lesson.resources.map((resource: { title?: string; url?: string }, resourceIndex: number) => resource.url ? (
+                                  <li key={resourceIndex}><a className="text-link" href={resource.url} target="_blank" rel="noreferrer">{resource.title || "Study material"} ↗</a></li>
+                                ) : null)}
+                              </ul>
+                            ) : null}
                           </li>
                         ))}
                       </ol>
