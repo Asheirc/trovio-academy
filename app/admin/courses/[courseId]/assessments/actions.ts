@@ -128,13 +128,22 @@ export async function reviewAssignment(formData: FormData) {
   const score = Number(formData.get("score"));
   const feedback = String(formData.get("feedback") || "").trim();
   const admin = await requireAdmin();
-  const { data: submission } = await admin.from("assignment_submissions").select("id,assessment_id").eq("id", submissionId).maybeSingle();
+  const { data: submission } = await admin.from("assignment_submissions").select("id,assessment_id,student_id").eq("id", submissionId).maybeSingle();
   if (!submission || !Number.isInteger(score) || score < 0) redirect(`/admin/courses/${courseId}/assessments?error=review`);
   const { data: assessment } = await admin.from("assessments").select("total_marks,course_id").eq("id", submission.assessment_id).maybeSingle();
   if (!assessment || assessment.course_id !== courseId || score > assessment.total_marks) redirect(`/admin/courses/${courseId}/assessments?error=review`);
   await admin.from("assignment_submissions").update({
-    score, feedback: feedback || null, status: "reviewed", reviewed_at: new Date().toISOString(),
+    score, feedback: feedback || null, status: score / assessment.total_marks >= 0.6 ? "passed" : "failed", reviewed_at: new Date().toISOString(),
   }).eq("id", submissionId);
+  if (assessment.total_marks > 0 && score / assessment.total_marks >= 0.6) {
+    const { data: enrollment } = await admin.from("enrollments").select("id").eq("student_id", submission.student_id).eq("course_id", courseId).in("status", ["active", "completed"]).maybeSingle();
+    const { data: existing } = await admin.from("certificates").select("id").eq("assessment_id", submission.assessment_id).eq("student_id", submission.student_id).maybeSingle();
+    if (!existing && enrollment) {
+      const certificateNumber = "TRV-" + new Date().getFullYear() + "-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+      await admin.from("certificates").insert({ enrollment_id: enrollment.id, student_id: submission.student_id, course_id: courseId, assessment_id: submission.assessment_id, certificate_number: certificateNumber });
+    }
+  }
+  revalidatePath("/dashboard/certificates");
   revalidatePath(`/admin/courses/${courseId}/assessments`);
   revalidatePath(`/dashboard/courses/${courseId}/assessments`);
   redirect(`/admin/courses/${courseId}/assessments?saved=reviewed`);
