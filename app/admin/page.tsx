@@ -34,7 +34,7 @@ export default async function AdminPage({ searchParams }: Props) {
     <main className="admin-shell">
       <header className="admin-topbar">
         <Link className="brand" href="/"><span className="brand-mark">T</span><span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span></Link>
-        <div className="admin-top-actions"><Link href="/admin/students">Students</Link><Link href="/admin/live-classes">Live classes</Link><Link href="/dashboard">Student view</Link><LogoutButton /></div>
+        <div className="admin-top-actions"><Link href="/admin/students">Students</Link><Link href="/admin/certificates">Certificates</Link><Link href="/admin/live-classes">Live classes</Link><Link href="/dashboard">Student view</Link><LogoutButton /></div>
       </header>
       <section className="admin-content">
         <div className="admin-heading">

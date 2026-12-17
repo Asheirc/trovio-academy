@@ -59,6 +59,7 @@ export default async function DashboardPage() {
         <div className="dashboard-top-actions">
           <Link href="/dashboard/live-classes">Live classes</Link>
           <Link href="/dashboard/recorded-classes">Recorded classes</Link>
+          <Link href="/dashboard/certificates">Certificates</Link>
           <LogoutButton />
         </div>
       </header>
