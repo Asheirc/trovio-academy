@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function CoursesPage() {
   const supabase = await createClient();
   const { data: courses, error } = await supabase.from("courses")
-    .select("id,title,short_description,description")
+    .select("id,title,description")
     .eq("status", "published").not("published_at", "is", null)
     .order("created_at", { ascending: false });
 
@@ -29,7 +29,7 @@ export default async function CoursesPage() {
             {courses.map((course) => (
               <article className="dashboard-empty" key={course.id} style={{ marginTop: 0 }}>
                 <h2>{course.title}</h2>
-                <p>{course.short_description || course.description || "A structured programme from TROVIO Academy."}</p>
+                <p>{course.description || "A structured programme from TROVIO Academy."}</p>
                 <Link className="button button-green" href={`/courses/${course.id}`}>View course <span>↗</span></Link>
               </article>
             ))}
