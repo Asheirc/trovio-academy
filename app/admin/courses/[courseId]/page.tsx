@@ -21,7 +21,8 @@ const errors: Record<string, string> = {
 };
 
 const notices: Record<string, string> = {
-  section: "Section added successfully.",\n  "section-updated": "Section title updated successfully.",
+  section: "Section added successfully.",
+  "section-updated": "Section title updated successfully.",
   lesson: "Lesson added successfully.",
   deleted: "Content deleted successfully.",
   published: "Course published successfully. It is now visible in the public catalogue.",
