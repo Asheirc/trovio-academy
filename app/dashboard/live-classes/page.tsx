@@ -11,7 +11,7 @@ export default async function StudentLiveClassesPage() {
 
   const [{ data: profile }, { data: classes }] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", userId).maybeSingle(),
-    supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,description").order("scheduled_at", { ascending: true }),
+    supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,description,time_zone").order("scheduled_at", { ascending: true }),
   ]);
   const courseIds = [...new Set((classes || []).map((item) => item.course_id))];
   const { data: courses } = courseIds.length ? await supabase.from("courses").select("id,title").in("id", courseIds) : { data: [] as { id: string; title: string }[] };
@@ -30,7 +30,7 @@ export default async function StudentLiveClassesPage() {
           <div className="live-student-card-top"><span className={"admin-status live-status-" + item.status}>{item.status}</span><span>{item.duration_minutes} min</span></div>
           <h2>{item.title}</h2><p className="live-course-name">{courseNames.get(item.course_id) || "Your course"}</p>
           {item.description && <p>{item.description}</p>}
-          <div className="live-student-card-bottom"><span>{new Date(item.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" })} UAE</span>
+          <div className="live-student-card-bottom"><span>{new Date(item.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: item.time_zone })} {item.time_zone}</span>
             {item.status === "ended" || item.status === "cancelled" ? <span className="live-muted">Unavailable</span> : <Link className="button button-green button-small" href={"/live/" + item.id}>Join class <span>↗</span></Link>}
           </div>
         </article>)}</div>}
