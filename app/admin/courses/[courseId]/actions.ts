@@ -25,6 +25,20 @@ function safeUrl(value: string) {
   }
 }
 
+export async function updateSection(formData: FormData) {
+  const courseId = String(formData.get("course_id") || "");
+  const sectionId = String(formData.get("section_id") || "");
+  const title = String(formData.get("title") || "").trim();
+  if (!courseId || !sectionId || !title) redirect(`/admin/courses/${courseId}?error=section-required`);
+  const admin = await requireAdmin();
+  const { error } = await admin.from("course_sections").update({ title }).eq("id", sectionId).eq("course_id", courseId);
+  if (error) redirect(`/admin/courses/${courseId}?error=section-save`);
+  revalidatePath(`/admin/courses/${courseId}`);
+  revalidatePath(`/courses/${courseId}`);
+  revalidatePath(`/dashboard/courses/${courseId}`);
+  redirect(`/admin/courses/${courseId}?saved=section-updated`);
+}
+
 export async function createSection(formData: FormData) {
   const courseId = String(formData.get("course_id") || "");
   const title = String(formData.get("title") || "").trim();
