@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LogoutButton from "../../../dashboard/logout-button";
-import { createLesson, createSection, deleteLesson, deleteSection, setCourseStatus } from "./actions";
+import { createLesson, createSection, deleteLesson, deleteSection, setCourseStatus, updateSection } from "./actions";
 
 type Props = {
   params: Promise<{ courseId: string }>;
@@ -21,7 +21,7 @@ const errors: Record<string, string> = {
 };
 
 const notices: Record<string, string> = {
-  section: "Section added successfully.",
+  section: "Section added successfully.",\n  "section-updated": "Section title updated successfully.",
   lesson: "Lesson added successfully.",
   deleted: "Content deleted successfully.",
   published: "Course published successfully. It is now visible in the public catalogue.",
@@ -80,6 +80,12 @@ export default async function AdminCourseBuilderPage({ params, searchParams }: P
             return (
               <section className="admin-card admin-new-course" key={section.id}>
                 <div className="admin-list-heading"><div><span className="admin-kicker">SECTION {index + 1}</span><h2 style={{ marginTop: 8 }}>{section.title}</h2></div><span>{sectionLessons.length} lessons</span></div>
+                <form action={updateSection} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end", marginTop: 16 }}>
+                  <input type="hidden" name="course_id" value={course.id} />
+                  <input type="hidden" name="section_id" value={section.id} />
+                  <label className="admin-field" style={{ flex: "1 1 260px" }}><span>Edit section title</span><input name="title" required maxLength={120} defaultValue={section.title} /></label>
+                  <button className="button button-primary" type="submit">Save title</button>
+                </form>
                 {sectionLessons.length > 0 ? (
                   <div className="admin-table-wrap">
                     <table className="admin-table"><thead><tr><th>Lesson</th><th>Duration</th><th>Video / resource</th><th>Action</th></tr></thead><tbody>
