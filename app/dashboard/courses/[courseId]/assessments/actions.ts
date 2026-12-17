@@ -32,7 +32,9 @@ export async function submitQuiz(formData: FormData) {
   const { userId, enrollment, admin } = await getEnrolledStudent(courseId);
   const { data: assessment } = await admin.from("assessments").select("id,kind,status,course_id,total_marks,due_at")
     .eq("id", assessmentId).eq("course_id", courseId).maybeSingle();
-  if (!assessment || assessment.kind !== "quiz" || assessment.status !== "published" || (assessment.due_at && new Date(assessment.due_at) < new Date())) redirect(`/dashboard/courses/${courseId}/assessments`);
+  if (!assessment || assessment.kind !== "quiz" || assessment.status !== "published" || (assessment.due_at && new Date(assessment.due_at) < new Date())) redirect("/dashboard/courses/" + courseId + "/assessments");
+  const { data: latestAttempt } = await admin.from("assessment_attempts").select("score,max_score").eq("assessment_id", assessmentId).eq("student_id", userId).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+  if (latestAttempt && latestAttempt.max_score > 0 && latestAttempt.score / latestAttempt.max_score >= 0.6) redirect("/dashboard/courses/" + courseId + "/assessments/" + assessmentId + "?passed=1");
 
   const { data: questions } = await admin.from("assessment_questions").select("id,marks").eq("assessment_id", assessmentId).order("sort_order");
   if (!questions?.length) redirect(`/dashboard/courses/${courseId}/assessments`);
