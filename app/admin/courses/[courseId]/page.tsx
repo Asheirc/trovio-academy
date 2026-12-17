@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LogoutButton from "../../../dashboard/logout-button";
-import { createLesson, createSection, deleteLesson, deleteSection } from "./actions";
+import { createLesson, createSection, deleteLesson, deleteSection, setCourseStatus } from "./actions";
 
 type Props = {
   params: Promise<{ courseId: string }>;
@@ -17,12 +17,15 @@ const errors: Record<string, string> = {
   "lesson-invalid": "Check the video URL, material URL, and lesson duration.",
   "section-missing": "That section was not found in this course.",
   "lesson-save": "Could not save the lesson. Please try again.",
+  publish: "Could not update the course status. Please try again.",
 };
 
 const notices: Record<string, string> = {
   section: "Section added successfully.",
   lesson: "Lesson added successfully.",
   deleted: "Content deleted successfully.",
+  published: "Course published successfully. It is now visible in the public catalogue.",
+  draft: "Course moved back to draft.",
 };
 
 type Resource = { title?: string; url?: string };
@@ -55,7 +58,7 @@ export default async function AdminCourseBuilderPage({ params, searchParams }: P
         <Link className="admin-back" href="/admin">← Back to courses</Link>
         <div className="admin-heading" style={{ marginTop: 22 }}>
           <div><span className="admin-kicker">COURSE BUILDER · {course.status.toUpperCase()}</span><h1>{course.title}</h1><p>Add and organise the learning content students will see inside this course.</p></div>
-          <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="button button-primary" href={`/admin/courses/${course.id}/assessments`}>Exams & Assignments ↗</Link><Link className="button button-green" href={`/dashboard/courses/${course.id}`}>Student course view ↗</Link></div>
+          <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}><form action={setCourseStatus}><input type="hidden" name="course_id" value={course.id} /><input type="hidden" name="status" value={course.status === "published" ? "draft" : "published"} /><button className={course.status === "published" ? "button button-primary" : "button button-green"} type="submit">{course.status === "published" ? "Move to draft" : "Publish course"} {course.status === "published" ? "↩" : "↗"}</button></form><Link className="button button-primary" href={`/admin/courses/${course.id}/assessments`}>Exams & Assignments ↗</Link><Link className="button button-green" href={`/dashboard/courses/${course.id}`}>Student course view ↗</Link></div>
         </div>
         {query.error && <p className="admin-error">{errors[query.error] || "Something went wrong while saving."}</p>}
         {query.saved && <p className="admin-notice">{notices[query.saved] || "Changes saved."}</p>}
