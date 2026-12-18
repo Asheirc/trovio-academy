@@ -47,7 +47,9 @@ export async function createLiveClass(formData: FormData) {
   const allowedTimeZones = ["Asia/Dubai", "Asia/Kolkata", "Asia/Riyadh", "UTC"];
   if (!allowedTimeZones.includes(timeZone)) redirect("/admin/live-classes?error=date");
   if (!courseId || !title || !localDateTime || !Number.isInteger(duration) || duration < 5 || duration > 360) redirect("/admin/live-classes?error=required");
-  if (!isAdmin) {
+  const { data: currentProfile } = await supabase.from("profiles").select("staff_roles").eq("id", userId).maybeSingle();
+  const canManageAll = isAdmin || currentProfile?.staff_roles?.includes("live_class_manager");
+  if (!canManageAll) {
     const { data: assignedCourse } = await supabase.from("courses").select("id").eq("id", courseId).eq("instructor_id", userId).maybeSingle();
     if (!assignedCourse) redirect("/staff?error=course-access");
   }
@@ -70,13 +72,14 @@ export async function createLiveClass(formData: FormData) {
 }
 
 export async function updateLiveClassStatus(formData: FormData) {
-  const { supabase, userId, isAdmin } = await requireAdmin();
+  const { supabase, userId, isAdmin, profile } = await requireAdmin();
+  const canManageAll = isAdmin || profile.staff_roles?.includes("live_class_manager");
   const id = String(formData.get("class_id") || "");
   const status = String(formData.get("status") || "");
   if (!/^[0-9a-f-]{36}$/i.test(id) || !["live", "ended", "cancelled"].includes(status)) redirect("/admin/live-classes?error=status");
 
   const { data: liveClass } = await supabase.from("live_classes")
-    .select("id,room_name,recording_egress_id,recording_status,created_by").eq("id", id).eq(isAdmin ? "id" : "created_by", isAdmin ? id : userId).maybeSingle();
+    .select("id,room_name,recording_egress_id,recording_status,created_by").eq("id", id).eq(canManageAll ? "id" : "created_by", canManageAll ? id : userId).maybeSingle();
   if (!liveClass) redirect("/admin/live-classes?error=save");
 
   if (status === "live") {
