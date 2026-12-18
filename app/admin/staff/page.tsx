@@ -10,7 +10,7 @@ import { STAFF_ROLE_OPTIONS } from "@/lib/auth/staff-roles";
 type Props = { searchParams: Promise<{ created?: string; error?: string; reviewed?: string; roles?: string }> };
 
 export default async function AdminStaffPage({ searchParams }: Props) {
-  const { supabase: session, userId } = await requireModuleAccess("people");
+  const { supabase: session, userId, isAdmin } = await requireModuleAccess("people");
 
   const admin = createAdminSupabaseClient();
   const [{ data: staff }, { data: authUsers }, { data: courses }, params] = await Promise.all([
@@ -56,6 +56,7 @@ export default async function AdminStaffPage({ searchParams }: Props) {
             {staffList.map((member) => <tr key={member.id}><td><strong>{member.full_name || "Staff member"}</strong></td><td>{emailById.get(member.id) || "Email unavailable"}</td><td><span className="admin-status status-published">{member.staff_approval_status === "approved" ? "Approved" : member.staff_approval_status === "rejected" ? "Rejected" : "Pending"}</span></td><td>{new Date(member.created_at).toLocaleDateString("en-GB")}</td></tr>)}
           </tbody></table></div>
         </section>
+        {isAdmin && <>
         <section className="admin-card admin-new-course">
           <div className="admin-list-heading"><h2>Assign staff roles</h2><span>Approved staff only</span></div>
           <p style={{marginBottom:18,color:"var(--muted)"}}>Select one or more roles for each approved staff member. Each role grants access only to its assigned academy module.</p>
@@ -88,6 +89,8 @@ export default async function AdminStaffPage({ searchParams }: Props) {
             <div className="admin-form-footer"><p>This creates an approved staff account and sends a password setup email. Admin access is never granted.</p><button className="button button-green" type="submit">Invite staff ↗</button></div>
           </form>
         </section>
+        </>}
+
       </section>
       <footer className="admin-footer">© {new Date().getFullYear()} TROVIO E-Commerce Solution</footer>
     </main>
