@@ -61,3 +61,23 @@ export async function reviewStaffApplication(formData: FormData) {
   revalidatePath("/staff");
   redirect(`/admin/staff?reviewed=${decision}`);
 }
+
+export async function assignStaffRoles(formData: FormData) {
+  await requireAdmin();
+  const userId = String(formData.get("user_id") || "");
+  const roles = formData.getAll("staff_roles").map((value) => String(value));
+  const allowed = new Set(["hr_manager","student_support","instructor","exam_manager","certificate_manager","announcement_manager","live_class_manager"]);
+  if (!/^[0-9a-f-]{36}$/i.test(userId) || roles.some((role) => !allowed.has(role))) redirect("/admin/staff?error=roles");
+
+  const admin = createAdminSupabaseClient();
+  const { data: target, error: lookupError } = await admin.from("profiles")
+    .select("id,role,staff_approval_status").eq("id", userId).maybeSingle();
+  if (lookupError || !target || target.role !== "staff" || target.staff_approval_status !== "approved") {
+    redirect("/admin/staff?error=roles");
+  }
+  const { error } = await admin.from("profiles").update({ staff_roles: [...new Set(roles)], updated_at: new Date().toISOString() }).eq("id", userId);
+  if (error) redirect("/admin/staff?error=roles");
+  revalidatePath("/admin/staff");
+  revalidatePath("/staff");
+  redirect("/admin/staff?roles=updated");
+}
