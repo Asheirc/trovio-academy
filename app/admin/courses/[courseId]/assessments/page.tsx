@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LogoutButton from "../../../../dashboard/logout-button";
 import AssessmentCreator from "./assessment-creator";
@@ -11,20 +11,16 @@ type Props = { params: Promise<{ courseId: string }>; searchParams: Promise<{ er
 export default async function AdminAssessmentsPage({ params, searchParams }: Props) {
   const { courseId } = await params;
   const query = await searchParams;
-  const session = await createClient();
-  const { data: claims } = await session.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-  const { data: profile } = await session.from("profiles").select("role").eq("id",userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { userId, isAdmin } = await requireModuleAccess("exams");
   const admin = createAdminSupabaseClient();
   const [{ data: course }, { data: assessments }, { data: attempts }, { data: submissions }] = await Promise.all([
-    admin.from("courses").select("id,title").eq("id",courseId).maybeSingle(),
+    admin.from("courses").select("id,title,instructor_id").eq("id",courseId).maybeSingle(),
     admin.from("assessments").select("id,title,kind,status,total_marks,due_at,created_at").eq("course_id",courseId).order("created_at",{ascending:false}),
     admin.from("assessment_attempts").select("id,assessment_id,student_id,score,max_score,submitted_at").order("submitted_at",{ascending:false}),
     admin.from("assignment_submissions").select("id,assessment_id,student_id,submission_text,submission_url,status,score,feedback,submitted_at").order("submitted_at",{ascending:false}),
   ]);
   if (!course) redirect("/admin");
+  if (!isAdmin && course.instructor_id !== userId) redirect("/staff");
   const errors: Record<string,string> = {
     invalid:"Please check the assessment details.", save:"Could not save the assessment. Try again.",
     questions:"Add at least one complete question with four options and a correct answer.",
