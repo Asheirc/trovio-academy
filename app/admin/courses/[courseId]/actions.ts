@@ -43,7 +43,7 @@ export async function createSection(formData: FormData) {
   const courseId = String(formData.get("course_id") || "");
   const title = String(formData.get("title") || "").trim();
   if (!courseId || !title) redirect(`/admin/courses/${courseId}?error=section-required`);
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   const { data: course } = await admin.from("courses").select("id").eq("id", courseId).maybeSingle();
   if (!course) redirect("/admin");
   const { data: existing } = await admin.from("course_sections").select("sort_order").eq("course_id", courseId).order("sort_order", { ascending: false }).limit(1);
@@ -72,7 +72,7 @@ export async function createLesson(formData: FormData) {
     redirect(`/admin/courses/${courseId}?error=lesson-invalid`);
   }
 
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   const { data: section } = await admin.from("course_sections").select("id,course_id").eq("id", sectionId).eq("course_id", courseId).maybeSingle();
   if (!section) redirect(`/admin/courses/${courseId}?error=section-missing`);
   const { data: existing } = await admin.from("lessons").select("sort_order").eq("section_id", sectionId).order("sort_order", { ascending: false }).limit(1);
@@ -97,7 +97,7 @@ export async function createLesson(formData: FormData) {
 export async function deleteLesson(formData: FormData) {
   const courseId = String(formData.get("course_id") || "");
   const lessonId = String(formData.get("lesson_id") || "");
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   await admin.from("lessons").delete().eq("id", lessonId).eq("course_id", courseId);
   revalidatePath(`/admin/courses/${courseId}`);
   revalidatePath(`/dashboard/courses/${courseId}`);
@@ -107,7 +107,7 @@ export async function deleteLesson(formData: FormData) {
 export async function deleteSection(formData: FormData) {
   const courseId = String(formData.get("course_id") || "");
   const sectionId = String(formData.get("section_id") || "");
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   await admin.from("lessons").delete().eq("section_id", sectionId).eq("course_id", courseId);
   await admin.from("course_sections").delete().eq("id", sectionId).eq("course_id", courseId);
   revalidatePath(`/admin/courses/${courseId}`);
@@ -121,7 +121,7 @@ export async function setCourseStatus(formData: FormData) {
   const status = String(formData.get("status") || "");
   if (!courseId || !["draft", "published"].includes(status)) redirect("/admin");
 
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   const { data: course } = await admin.from("courses").select("id").eq("id", courseId).maybeSingle();
   if (!course) redirect("/admin");
 
