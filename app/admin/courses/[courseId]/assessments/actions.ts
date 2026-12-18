@@ -2,17 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
-async function requireAdmin() {
-  const session = await createClient();
-  const { data: claims } = await session.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-  const { data: profile } = await session.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
-  return createAdminSupabaseClient();
+async function requireAdmin(courseId: string) {
+  const access = await requireModuleAccess("exams");
+  const admin = createAdminSupabaseClient();
+  if (!access.isAdmin) {
+    const { data: course } = await admin.from("courses").select("id").eq("id", courseId).eq("instructor_id", access.userId).maybeSingle();
+    if (!course) redirect("/staff");
+  }
+  return admin;
 }
 
 function safeUrl(value: string) {
@@ -35,7 +35,7 @@ export async function createAssessment(formData: FormData) {
     redirect(`/admin/courses/${courseId}/assessments?error=invalid`);
   }
 
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   const { data: course } = await admin.from("courses").select("id").eq("id", courseId).maybeSingle();
   if (!course) redirect("/admin");
 
