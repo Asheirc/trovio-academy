@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AccessToken } from "livekit-server-sdk";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -15,21 +16,23 @@ export async function POST(request: NextRequest) {
     const classId = typeof body.classId === "string" ? body.classId : "";
     if (!/^[0-9a-f-]{36}$/i.test(classId)) return NextResponse.json({ error: "Invalid live class." }, { status: 400 });
 
+    const admin = createAdminSupabaseClient();
     const [{ data: profile }, { data: liveClass }] = await Promise.all([
-      supabase.from("profiles").select("full_name,role").eq("id", userId).maybeSingle(),
-      supabase.from("live_classes").select("id,course_id,room_name,status,created_by").eq("id", classId).maybeSingle(),
+      admin.from("profiles").select("full_name,role,staff_approval_status,staff_roles").eq("id", userId).maybeSingle(),
+      admin.from("live_classes").select("id,course_id,room_name,status,created_by").eq("id", classId).maybeSingle(),
     ]);
     if (!profile || !liveClass) return NextResponse.json({ error: "You do not have access to this live class." }, { status: 403 });
     if (liveClass.status === "ended" || liveClass.status === "cancelled") {
       return NextResponse.json({ error: "This live class has ended or was cancelled." }, { status: 410 });
     }
 
-    const { data: course } = await supabase.from("courses").select("instructor_id").eq("id", liveClass.course_id).maybeSingle();
+    const { data: course } = await admin.from("courses").select("instructor_id").eq("id", liveClass.course_id).maybeSingle();
     const isAdmin = profile.role === "admin";
-    const isTeacher = isAdmin || liveClass.created_by === userId || course?.instructor_id === userId;
+    const isLiveManager = profile.role === "staff" && profile.staff_approval_status === "approved" && profile.staff_roles?.includes("live_class_manager");
+    const isTeacher = isAdmin || isLiveManager || liveClass.created_by === userId || course?.instructor_id === userId;
 
     if (!isTeacher) {
-      const { data: enrollment } = await supabase.from("enrollments").select("id")
+      const { data: enrollment } = await admin.from("enrollments").select("id")
         .eq("course_id", liveClass.course_id).eq("student_id", userId).eq("status", "active").maybeSingle();
       if (!enrollment) return NextResponse.json({ error: "An active course enrollment is required to join." }, { status: 403 });
     }
