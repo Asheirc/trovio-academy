@@ -31,11 +31,12 @@ function recordingConfig() {
   const url = process.env.LIVEKIT_URL;
   const apiKey = process.env.LIVEKIT_API_KEY;
   const apiSecret = process.env.LIVEKIT_API_SECRET;
-  const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") + "/storage/v1/s3";
-  const accessKey = process.env.SUPABASE_S3_ACCESS_KEY;
-  const secretKey = process.env.SUPABASE_S3_SECRET_KEY;
-  if (!url || !apiKey || !apiSecret || !process.env.NEXT_PUBLIC_SUPABASE_URL || !accessKey || !secretKey) return null;
-  return { egress: new EgressClient(url, apiKey, apiSecret), rooms: new RoomServiceClient(url, apiKey, apiSecret), endpoint, accessKey, secretKey };
+  const endpoint = process.env.R2_ENDPOINT;
+  const accessKey = process.env.R2_ACCESS_KEY_ID;
+  const secretKey = process.env.R2_SECRET_ACCESS_KEY;
+  const bucket = process.env.R2_BUCKET_NAME;
+  if (!url || !apiKey || !apiSecret || !endpoint || !accessKey || !secretKey || !bucket) return null;
+  return { egress: new EgressClient(url, apiKey, apiSecret), rooms: new RoomServiceClient(url, apiKey, apiSecret), endpoint, accessKey, secretKey, bucket };
 }
 
 export async function createLiveClass(formData: FormData) {
@@ -91,7 +92,7 @@ export async function updateLiveClassStatus(formData: FormData) {
     if (liveClass.recording_egress_id) redirect("/admin/live-classes?error=recording_exists");
     const config = recordingConfig();
     if (!config) redirect("/admin/live-classes?error=recording_config");
-    const recordingPath = `${id}/class-recording.mp4`;
+    const recordingPath = `r2/${id}/class-recording.mp4`;
     try {
       const output = new EncodedFileOutput({
         filepath: recordingPath,
@@ -100,8 +101,8 @@ export async function updateLiveClassStatus(formData: FormData) {
           value: new S3Upload({
             accessKey: config.accessKey,
             secret: config.secretKey,
-            bucket: "class-recordings",
-            region: process.env.SUPABASE_S3_REGION || "ap-south-1",
+            bucket: config.bucket,
+            region: "auto",
             endpoint: config.endpoint,
             forcePathStyle: true,
           }),

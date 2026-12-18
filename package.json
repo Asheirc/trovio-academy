@@ -17,7 +17,9 @@
     "@livekit/components-react": "^2.9.26",
     "@livekit/components-styles": "^1.2.0",
     "livekit-client": "^2.20.1",
-    "livekit-server-sdk": "^2.20.2"
+    "livekit-server-sdk": "^2.20.2",
+    "@aws-sdk/client-s3": "3.1193.0",
+    "@aws-sdk/s3-request-presigner": "3.1193.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
