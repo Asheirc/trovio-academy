@@ -40,14 +40,22 @@ export default async function RecordedClassPage({ params }: Props) {
 
   let signedUrl = "";
   try {
-    const client = createR2Client();
-    signedUrl = await getSignedUrl(client, new GetObjectCommand({
-      Bucket: getR2BucketName(),
-      Key: liveClass.recording_path,
-      ResponseContentType: "video/mp4",
-    }), { expiresIn: 12 * 60 * 60 });
+    if (liveClass.recording_path.startsWith("r2/")) {
+      const client = createR2Client();
+      signedUrl = await getSignedUrl(client, new GetObjectCommand({
+        Bucket: getR2BucketName(),
+        Key: liveClass.recording_path,
+        ResponseContentType: "video/mp4",
+      }), { expiresIn: 12 * 60 * 60 });
+    } else {
+      // Keep older recordings stored in Supabase Storage playable after the R2 migration.
+      const { data: legacy, error } = await adminClient.storage.from("class-recordings")
+        .createSignedUrl(liveClass.recording_path, 60 * 60);
+      if (error || !legacy?.signedUrl) throw error || new Error("Legacy recording URL could not be created.");
+      signedUrl = legacy.signedUrl;
+    }
   } catch (error) {
-    console.error("Could not sign Cloudflare R2 recording URL:", error);
+    console.error("Could not sign class recording URL:", error);
     return <main className="dashboard-page"><section className="dashboard-panel"><h1>Recording unavailable</h1><p>Please try again later.</p><Link href="/dashboard/recorded-classes">Back to recordings</Link></section></main>;
   }
 
