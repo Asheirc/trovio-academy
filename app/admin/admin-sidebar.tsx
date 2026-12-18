@@ -28,18 +28,18 @@ export default async function AdminSidebar() {
       : [];
 
   return (
-    <aside className="academy-sidebar">
-      <Link className="academy-sidebar-brand" href="/admin">
+    <aside className="academy-sidebar" aria-label="Academy workspace sidebar">
+      <Link className="academy-sidebar-brand" href="/admin" aria-label="TROVIO Academy home">
         <span className="brand-mark">T</span>
         <span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span>
       </Link>
-      <div className="academy-sidebar-label">WORKSPACE</div>
+      <div className="academy-sidebar-label"><span>WORKSPACE</span></div>
       <nav className="academy-sidebar-nav" aria-label="Academy navigation">
-        {links.map((item) => <Link key={item.href} href={item.href} className="academy-sidebar-link"><span aria-hidden="true">{item.icon}</span>{item.label}</Link>)}
+        {links.map((item) => <Link key={item.href} href={item.href} className="academy-sidebar-link" title={item.label}><span className="academy-sidebar-icon" aria-hidden="true">{item.icon}</span><span className="academy-sidebar-text">{item.label}</span></Link>)}
       </nav>
       <div className="academy-sidebar-bottom">
-        <Link className="academy-sidebar-link" href="/dashboard"><span aria-hidden="true">↗</span>Student view</Link>
-        <LogoutButton />
+        <Link className="academy-sidebar-link" href="/dashboard" title="Student view"><span className="academy-sidebar-icon" aria-hidden="true">↗</span><span className="academy-sidebar-text">Student view</span></Link>
+        <div className="academy-sidebar-logout"><span className="academy-sidebar-icon" aria-hidden="true">⇥</span><span className="academy-sidebar-text"><LogoutButton /></span></div>
       </div>
     </aside>
   );
