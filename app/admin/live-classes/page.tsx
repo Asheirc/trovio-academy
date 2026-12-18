@@ -12,7 +12,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
 
   const [{ data: courses }, { data: classes }, params] = await Promise.all([
     supabase.from("courses").select("id,title").order("created_at", { ascending: false }),
-    supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }),
+    (isAdmin ? supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }) : supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").eq("created_by", userId).order("scheduled_at", { ascending: false })),
     searchParams,
   ]);
   const courseNames = new Map((courses || []).map((course) => [course.id, course.title]));
@@ -32,7 +32,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
       {params.updated && <p className="admin-notice">Class status updated.</p>}
       {params.error && <p className="admin-error">{errors[params.error] || "Something went wrong."}</p>}
       <section className="admin-card live-schedule-card">
-        <div className="admin-list-heading"><h2>Schedule a class</h2><span>Admin only</span></div>
+        <div className="admin-list-heading"><h2>Schedule a class</h2><span>{isAdmin ? "Admin" : "Instructor access"}</span></div>
         {!courses?.length ? <p>Create a course before scheduling a live class.</p> : <form action={createLiveClass} className="admin-form-grid">
           <label className="admin-field">Course<select name="course_id" required defaultValue=""><option value="" disabled>Select a course</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
           <label className="admin-field">Class title<input name="title" required maxLength={120} placeholder="e.g. Amazon UAE – Live Q&A" /></label>
