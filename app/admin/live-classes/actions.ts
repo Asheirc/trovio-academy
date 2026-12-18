@@ -129,18 +129,30 @@ export async function updateLiveClassStatus(formData: FormData) {
       redirect("/admin/live-classes?error=recording_start");
     }
   } else {
-    if (status === "ended" && liveClass.recording_egress_id) {
+    if (status === "ended" && liveClass.recording_egress_id && liveClass.recording_status !== "ready") {
       const config = recordingConfig();
       if (!config) redirect("/admin/live-classes?error=recording_config");
-      try { await config.egress.stopEgress(liveClass.recording_egress_id); }
-      catch (error) {
-        console.error("Recording stop request failed:", error);
-        redirect("/admin/live-classes?error=recording_stop");
+      try {
+        await config.egress.stopEgress(liveClass.recording_egress_id);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        // LiveKit returns failed_precondition when the egress has already completed.
+        // That is an idempotent success for ending the class; the webhook owns final
+        // recording verification and will keep/update recording_status to ready.
+        if (!/EGRESS_COMPLETE|already.*complete/i.test(message)) {
+          console.error("Recording stop request failed:", error);
+          redirect("/admin/live-classes?error=recording_stop");
+        }
       }
     }
+    const recordingStatus = liveClass.recording_status === "ready"
+      ? "ready"
+      : liveClass.recording_egress_id
+        ? "processing"
+        : liveClass.recording_status;
     const update = status === "ended"
-      ? { status, ended_at: new Date().toISOString(), recording_status: liveClass.recording_egress_id ? "processing" : liveClass.recording_status }
-      : { status, recording_status: liveClass.recording_egress_id ? "processing" : liveClass.recording_status };
+      ? { status, ended_at: new Date().toISOString(), recording_status: recordingStatus }
+      : { status, recording_status: recordingStatus };
     const { error } = await supabase.from("live_classes").update(update).eq("id", id);
     if (error) redirect("/admin/live-classes?error=save");
   }
