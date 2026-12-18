@@ -13,9 +13,10 @@ export default async function AdminStaffPage({ searchParams }: Props) {
   const { supabase: session, userId } = await requireModuleAccess("people");
 
   const admin = createAdminSupabaseClient();
-  const [{ data: staff }, { data: authUsers }, params] = await Promise.all([
+  const [{ data: staff }, { data: authUsers }, { data: courses }, params] = await Promise.all([
     admin.from("profiles").select("id,full_name,created_at,staff_approval_status,staff_roles").eq("role", "staff").order("created_at", { ascending: false }),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    admin.from("courses").select("id,title,instructor_id").order("title"),
     searchParams,
   ]);
   const staffList = staff ?? [];
@@ -45,7 +46,8 @@ export default async function AdminStaffPage({ searchParams }: Props) {
           <div className="admin-list-heading"><h2>Staff approval requests</h2><span>{pendingList.length} pending</span></div>
           {!pendingList.length ? <div className="admin-empty"><h3>No pending applications</h3><p>New staff applications will appear here after registration.</p></div> :
             <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Applicant</th><th>Email</th><th>Applied</th><th>Decision</th></tr></thead><tbody>
-              {pendingList.map((member) => <tr key={member.id}><td><strong>{member.full_name || "Staff applicant"}</strong><small>{member.id.slice(0, 8)}</small></td><td>{emailById.get(member.id) || "Email unavailable"}</td><td>{new Date(member.created_at).toLocaleDateString("en-GB")}</td><td><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><form action={reviewStaffApplication}><input type="hidden" name="user_id" value={member.id}/><input type="hidden" name="decision" value="approved"/><button className="button button-green" type="submit">Approve</button></form><form action={reviewStaffApplication}><input type="hidden" name="user_id" value={member.id}/><input type="hidden" name="decision" value="rejected"/><button className="button" type="submit">Reject</button></form></div></td></tr>)}
+              {pendingList.map((member) => <tr key={member.id}><td><strong>{member.full_name || "Staff applicant"}</strong><small>{member.id.slice(0, 8)}</small></td><td>{emailById.get(member.id) || "Email unavailable"}</td><td>{new Date(member.created_at).toLocaleDateString("en-GB")}</td><td><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><form action={reviewStaffApplication}><input type="hidden" name="user_id" value={member.id}/>
+                {member.staff_roles?.includes("instructor") && <div style={{marginBottom:14}}><strong>Assigned courses</strong><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8,marginTop:8}}>{(courses ?? []).map((course) => <label key={course.id} style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" name="course_ids" value={course.id} defaultChecked={course.instructor_id === member.id}/><span>{course.title}</span></label>)}</div></div>}<input type="hidden" name="decision" value="approved"/><button className="button button-green" type="submit">Approve</button></form><form action={reviewStaffApplication}><input type="hidden" name="user_id" value={member.id}/><input type="hidden" name="decision" value="rejected"/><button className="button" type="submit">Reject</button></form></div></td></tr>)}
             </tbody></table></div>}
         </section>
         <section className="admin-card admin-new-course">
