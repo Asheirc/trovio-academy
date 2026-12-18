@@ -89,16 +89,13 @@ export async function assignStaffRoles(formData: FormData) {
   const { error } = await admin.from("profiles").update({ staff_roles: [...new Set(roles)], updated_at: new Date().toISOString() }).eq("id", userId);
   if (error) redirect("/admin/staff?error=roles");
 
-  if (roles.includes("instructor")) {
-    const { error: clearError } = await admin.from("courses").update({ instructor_id: null }).eq("instructor_id", userId);
-    if (clearError) redirect("/admin/staff?error=roles");
-    if (courseIds.length) {
-      const { error: assignError } = await admin.from("courses").update({ instructor_id: userId }).in("id", courseIds);
-      if (assignError) redirect("/admin/staff?error=roles");
-    }
-  } else {
-    const { error: clearError } = await admin.from("courses").update({ instructor_id: null }).eq("instructor_id", userId);
-    if (clearError) redirect("/admin/staff?error=roles");
+  const { data: fallbackAdmin } = await admin.from("profiles").select("id").eq("role", "admin").limit(1).maybeSingle();
+  if (!fallbackAdmin) redirect("/admin/staff?error=roles");
+  const { error: clearError } = await admin.from("courses").update({ instructor_id: fallbackAdmin.id }).eq("instructor_id", userId);
+  if (clearError) redirect("/admin/staff?error=roles");
+  if (roles.includes("instructor") && courseIds.length) {
+    const { error: assignError } = await admin.from("courses").update({ instructor_id: userId }).in("id", courseIds);
+    if (assignError) redirect("/admin/staff?error=roles");
   }
   revalidatePath("/admin/staff");
   revalidatePath("/staff");
