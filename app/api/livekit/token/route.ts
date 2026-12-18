@@ -25,9 +25,9 @@ export async function POST(request: NextRequest) {
     }
     const guestName = typeof body.guestName === "string" ? body.guestName.trim().slice(0, 80) : "";
     const guestIdentity = typeof body.guestIdentity === "string" ? body.guestIdentity : "";
-    const isGuest = !userId && liveClass.public_intro === true && /^[0-9a-f-]{36}$/i.test(guestIdentity) && guestName.length >= 2;
+    const isGuest = liveClass.public_intro === true && /^[0-9a-f-]{36}$/i.test(guestIdentity) && guestName.length >= 2;
     if (!userId && !isGuest) return NextResponse.json({ error: "Enter your name to join this free introduction class." }, { status: 401 });
-    if (userId && !profile) return NextResponse.json({ error: "Your account profile could not be found." }, { status: 403 });
+    if (userId && !profile && !isGuest) return NextResponse.json({ error: "Your account profile could not be found." }, { status: 403 });
     if (liveClass.status !== "live") {
       return NextResponse.json({ error: "This introduction class is not live yet or has ended." }, { status: 410 });
     }
