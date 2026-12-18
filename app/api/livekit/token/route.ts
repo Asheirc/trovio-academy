@@ -44,7 +44,12 @@ export async function POST(request: NextRequest) {
       if (!enrollment) return NextResponse.json({ error: "An active course enrollment is required to join." }, { status: 403 });
     }
 
-    if (isGuest) {\n      const { error: guestError } = await admin.from("live_class_intro_guests").upsert({ live_class_id: liveClass.id, guest_identity: guestIdentity, guest_name: guestName, last_joined_at: new Date().toISOString() }, { onConflict: "live_class_id,guest_identity", ignoreDuplicates: false });\n      if (guestError) return NextResponse.json({ error: "Could not register your attendance. Please try again." }, { status: 500 });\n    }\n\n    let roomName = liveClass.room_name;
+    if (isGuest) {
+      const { error: guestError } = await admin.from("live_class_intro_guests").upsert({ live_class_id: liveClass.id, guest_identity: guestIdentity, guest_name: guestName, last_joined_at: new Date().toISOString() }, { onConflict: "live_class_id,guest_identity", ignoreDuplicates: false });
+      if (guestError) return NextResponse.json({ error: "Could not register your attendance. Please try again." }, { status: 500 });
+    }
+
+    let roomName = liveClass.room_name;
     const requestedBreakoutRoom = typeof body.breakoutRoomName === "string" ? body.breakoutRoomName : "";
     if (requestedBreakoutRoom) {
       const { data: group } = await admin.from("live_class_breakout_groups")
