@@ -1,3 +1,4 @@
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -9,12 +10,7 @@ import { STAFF_ROLE_OPTIONS } from "@/lib/auth/staff-roles";
 type Props = { searchParams: Promise<{ created?: string; error?: string; reviewed?: string; roles?: string }> };
 
 export default async function AdminStaffPage({ searchParams }: Props) {
-  const session = await createClient();
-  const { data: claims } = await session.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-  const { data: profile } = await session.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { supabase: session, userId } = await requireModuleAccess("people");
 
   const admin = createAdminSupabaseClient();
   const [{ data: staff }, { data: authUsers }, params] = await Promise.all([
