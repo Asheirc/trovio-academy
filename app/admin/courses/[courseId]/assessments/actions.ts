@@ -8,7 +8,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 async function requireAdmin(courseId: string) {
   const access = await requireModuleAccess("exams");
   const admin = createAdminSupabaseClient();
-  if (!access.isAdmin) {
+  if (!access.isAdmin && !access.profile.staff_roles?.includes("exam_manager")) {
     const { data: course } = await admin.from("courses").select("id").eq("id", courseId).eq("instructor_id", access.userId).maybeSingle();
     if (!course) redirect("/staff");
   }
