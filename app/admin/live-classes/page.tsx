@@ -29,7 +29,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
   for (const guest of introGuests ?? []) guestNamesByClass.set(guest.live_class_id, [...(guestNamesByClass.get(guest.live_class_id) || []), guest.guest_name]);
   const errors: Record<string, string> = {
     required: "Please complete the required fields and check the duration.",
-    date: "Please select a valid date and time.", save: "The class could not be saved. Please try again.", status: "Invalid class status.", recording_config: "Recording setup is not complete. Add the Supabase S3 keys and server key in Vercel first.", recording_start: "The class could not start recording. Check the recording storage settings.", recording_stop: "The recording could not be stopped. Please retry.", recording_exists: "This class already has a recording session.",
+    date: "Please select a valid date and time.", save: "The class could not be saved. Please try again.", status: "Invalid class status.", recording_config: "Recording setup is not complete. Check the Cloudflare R2 keys and LiveKit server keys in Vercel.", recording_start: "The class could not start recording. Check the recording storage settings.", recording_stop: "The recording could not be stopped. Please retry.", recording_exists: "This class already has a recording session.",
   };
 
   return <main className="admin-shell">
