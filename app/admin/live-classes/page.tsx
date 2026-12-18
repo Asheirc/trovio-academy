@@ -1,3 +1,4 @@
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -7,12 +8,7 @@ import { createLiveClass, updateLiveClassStatus } from "./actions";
 type Props = { searchParams: Promise<{ created?: string; updated?: string; error?: string }> };
 
 export default async function AdminLiveClassesPage({ searchParams }: Props) {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { supabase, userId, isAdmin } = await requireModuleAccess("live_classes");
 
   const [{ data: courses }, { data: classes }, params] = await Promise.all([
     supabase.from("courses").select("id,title").order("created_at", { ascending: false }),
