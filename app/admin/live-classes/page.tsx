@@ -4,9 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "../../dashboard/logout-button";
-import { createLiveClass, updateLiveClassStatus } from "./actions";
+import { createLiveClass, createIntroClass, updateLiveClassStatus } from "./actions";
 
-type Props = { searchParams: Promise<{ created?: string; updated?: string; error?: string }> };
+type Props = { searchParams: Promise<{ created?: string; intro_created?: string; updated?: string; error?: string }> };
 
 export default async function AdminLiveClassesPage({ searchParams }: Props) {
   const { supabase, userId, isAdmin, profile } = await requireModuleAccess("live_classes");
@@ -15,7 +15,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
 
   const [{ data: courses }, { data: classes }, params] = await Promise.all([
     canManageAll ? admin.from("courses").select("id,title").order("created_at", { ascending: false }) : admin.from("courses").select("id,title").eq("instructor_id", userId).order("created_at", { ascending: false }),
-    admin.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }),
+    admin.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error,public_intro").order("scheduled_at", { ascending: false }),
     searchParams,
   ]);
   const courseNames = new Map((courses || []).map((course) => [course.id, course.title]));
@@ -33,7 +33,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
     </header>
     <section className="admin-content">
       <div className="admin-heading"><div><span className="admin-kicker">LIVE CLASSROOM</span><h1>Live class schedule</h1><p>Schedule interactive video classes and manage each session.</p></div></div>
-      {params.created && <p className="admin-notice">Live class scheduled successfully.</p>}
+      {params.created && <p className="admin-notice">Live class scheduled successfully.</p>}\n      {params.intro_created && <p className="admin-notice">Free introduction class created. Its public link is available below.</p>}
       {params.updated && <p className="admin-notice">Class status updated.</p>}
       {params.error && <p className="admin-error">{errors[params.error] || "Something went wrong."}</p>}
       <section className="admin-card live-schedule-card">
@@ -48,12 +48,24 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
           <div className="admin-form-footer admin-field-wide"><p>Students with an active enrollment in this course can join. Camera and microphone permissions are required.</p><button className="button button-green" type="submit">Schedule live class <span>＋</span></button></div>
         </form>}
       </section>
+      <section className="admin-card live-schedule-card">
+        <div className="admin-list-heading"><h2>Create free introduction class</h2><span>Public guest access</span></div>
+        {!courses?.length ? <p>Create a course before scheduling an introduction class.</p> : <form action={createIntroClass} className="admin-form-grid">
+          <label className="admin-field">Related course<select name="course_id" required defaultValue=""><option value="" disabled>Select a course</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
+          <label className="admin-field">Session title<input name="title" required maxLength={120} defaultValue="Free Course Introduction – TROVIO Academy" /></label>
+          <label className="admin-field admin-field-wide">What will be covered?<textarea name="description" rows={2} maxLength={500} defaultValue="Course overview, learning format, marketplace channels, practical skills and enrollment guidance." /></label>
+          <label className="admin-field">Date & time<input type="datetime-local" name="scheduled_at" required /></label>
+          <label className="admin-field">Time zone<select name="time_zone" defaultValue="Asia/Dubai"><option value="Asia/Dubai">UAE – Dubai</option><option value="Asia/Kolkata">India – Kolkata</option><option value="Asia/Riyadh">Saudi Arabia – Riyadh</option><option value="UTC">UTC</option></select></label>
+          <label className="admin-field">Duration (minutes)<input type="number" name="duration_minutes" min="5" max="180" defaultValue="45" required /></label>
+          <div className="admin-form-footer admin-field-wide"><p>Anyone with the link can join without an account. They only need to enter their name. Start the session before sharing the link.</p><button className="button button-green" type="submit">Create free intro class <span>＋</span></button></div>
+        </form>}
+      </section>
       <section className="admin-card live-list-card">
         <div className="admin-list-heading"><h2>All live classes</h2><span>{visibleClasses.length} sessions</span></div>
         {!visibleClasses.length ? <div className="admin-empty"><span>◉</span><h3>No live classes scheduled</h3><p>Your scheduled sessions will appear here.</p></div> : <div className="admin-table-wrap"><table className="admin-table">
           <thead><tr><th>Class</th><th>Course</th><th>Date & time</th><th>Status</th><th>Recording</th><th>Actions</th></tr></thead>
           <tbody>{visibleClasses.map((liveClass) => <tr key={liveClass.id}>
-            <td><strong>{liveClass.title}</strong><small>{liveClass.duration_minutes} minutes</small></td>
+            <td><strong>{liveClass.title}</strong><small>{liveClass.duration_minutes} minutes · {liveClass.public_intro ? "Free public introduction" : "Enrolled students"}</small>{liveClass.public_intro && <small><Link className="live-action-link" href={"/intro/" + liveClass.id}>Guest join page ↗</Link></small>}</td>
             <td>{courseNames.get(liveClass.course_id) || "Course"}</td>
             <td>{new Date(liveClass.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: liveClass.time_zone })} {liveClass.time_zone}</td>
             <td><span className={"admin-status live-status-" + liveClass.status}>{liveClass.status}</span></td>\n            <td><span className={"admin-status recording-status-" + liveClass.recording_status}>{liveClass.recording_status || "not started"}</span>{liveClass.recording_error && <small>{liveClass.recording_error}</small>}</td>
