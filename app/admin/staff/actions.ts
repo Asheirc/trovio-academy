@@ -2,13 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { requireModuleAccess } from "@/lib/auth/staff-access";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 async function requireAdmin() {
-  const access = await requireModuleAccess("people");
-  if (!access.isAdmin) redirect("/staff");
+  await requireModuleAccess("people");
 }
 
 export async function createStaffAccount(formData: FormData) {
