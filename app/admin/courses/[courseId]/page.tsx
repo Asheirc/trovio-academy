@@ -1,3 +1,4 @@
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -34,12 +35,7 @@ type Resource = { title?: string; url?: string };
 export default async function AdminCourseBuilderPage({ params, searchParams }: Props) {
   const { courseId } = await params;
   const query = await searchParams;
-  const session = await createClient();
-  const { data: claims } = await session.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-  const { data: profile } = await session.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { supabase: session, userId, isAdmin } = await requireModuleAccess("teaching");
 
   const admin = createAdminSupabaseClient();
   const [{ data: course }, { data: sections }, { data: lessons }] = await Promise.all([
