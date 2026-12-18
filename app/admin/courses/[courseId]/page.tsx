@@ -2,7 +2,6 @@ import { requireModuleAccess } from "@/lib/auth/staff-access";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { requireModuleAccess } from "@/lib/auth/staff-access";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LogoutButton from "../../../dashboard/logout-button";
 import { createLesson, createSection, deleteLesson, deleteSection, setCourseStatus, updateSection } from "./actions";
