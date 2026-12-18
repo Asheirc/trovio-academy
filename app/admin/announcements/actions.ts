@@ -2,16 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 
 export async function publishAnnouncement(formData: FormData) {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { supabase, userId } = await requireModuleAccess("announcements");
 
   const title = String(formData.get("title") || "").trim();
   const body = String(formData.get("body") || "").trim();
