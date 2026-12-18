@@ -38,3 +38,32 @@
   .academy-sidebar-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px}
   .academy-sidebar-bottom button{width:auto}
 }
+
+
+/* Compact icon rail that expands when the pointer enters */
+@media(min-width:681px){
+  .academy-sidebar{width:76px;transition:width .22s ease;padding-left:12px;padding-right:12px;overflow:hidden}
+  .academy-admin-main{margin-left:76px;transition:margin-left .22s ease}
+  .academy-sidebar:hover,.academy-sidebar:focus-within{width:248px;padding-left:18px;padding-right:18px}
+  .academy-sidebar-brand{gap:11px;white-space:nowrap}
+  .academy-sidebar-brand .brand-copy,.academy-sidebar-label span,.academy-sidebar-text{opacity:0;visibility:hidden;transition:opacity .14s ease;white-space:nowrap}
+  .academy-sidebar:hover .academy-sidebar-brand .brand-copy,.academy-sidebar:focus-within .academy-sidebar-brand .brand-copy,
+  .academy-sidebar:hover .academy-sidebar-label span,.academy-sidebar:focus-within .academy-sidebar-label span,
+  .academy-sidebar:hover .academy-sidebar-text,.academy-sidebar:focus-within .academy-sidebar-text{opacity:1;visibility:visible}
+  .academy-sidebar-label{white-space:nowrap}
+  .academy-sidebar-link{white-space:nowrap;overflow:hidden}
+  .academy-sidebar-icon{display:inline-flex;flex:0 0 18px;width:18px;justify-content:center;align-items:center}
+  .academy-sidebar-logout{display:flex;align-items:center;gap:12px;min-height:43px;padding:0 12px;border-radius:7px;color:#d5ded8}
+  .academy-sidebar-logout:hover{background:rgba(255,255,255,.1)}
+  .academy-sidebar-logout .academy-sidebar-text{flex:1;min-width:0}
+  .academy-sidebar-logout button{width:100%;min-height:38px;padding:8px 0;border:0;background:transparent;color:#e3e9e4;text-align:left;font:600 12px "DM Sans",sans-serif;cursor:pointer}
+  .academy-sidebar-logout button:hover{color:#fff}
+  .academy-sidebar-logout .button-dark{background:transparent}
+  .academy-sidebar:hover .academy-sidebar-logout button,.academy-sidebar:focus-within .academy-sidebar-logout button{padding-left:0}
+}
+@media(max-width:680px){
+  .academy-sidebar-logout{display:flex;align-items:center;gap:8px;padding:0 10px;color:#e3e9e4}
+  .academy-sidebar-logout .academy-sidebar-icon{display:none}
+  .academy-sidebar-logout .academy-sidebar-text{display:block}
+  .academy-sidebar-logout button{width:auto;min-height:37px;padding:8px 10px;border:0;background:transparent;color:#e3e9e4;font:600 10px "DM Sans",sans-serif}
+}
