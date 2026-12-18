@@ -14,6 +14,13 @@ export async function enrolInCourse(formData: FormData) {
   const userId = authData?.claims?.sub;
   if (!userId) redirect(`/login?courseId=${courseId}`);
 
+  const studentName = String(formData.get("student_name") || "").trim();
+  const studentPhone = String(formData.get("student_phone") || "").trim();
+  const studentEmail = String(formData.get("student_email") || "").trim().toLowerCase();
+  if (studentName.length < 2 || studentName.length > 120 || !/^[+()0-9.\s-]{7,24}$/.test(studentPhone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail) || studentEmail.length > 254) {
+    redirect(`/enroll/${courseId}?error=failed`);
+  }
+
   const { data: course } = await session.from("courses")
     .select("id").eq("id", courseId).eq("status", "published")
     .not("published_at", "is", null).maybeSingle();
@@ -26,11 +33,10 @@ export async function enrolInCourse(formData: FormData) {
   if (existing?.status === "active" || existing?.status === "completed") {
     redirect(`/dashboard/courses/${courseId}`);
   }
-  if (existing?.status === "pending") redirect(`/enroll/${courseId}?pending=1`);
-
+  const studentDetails = { student_name: studentName, student_phone: studentPhone, student_email: studentEmail };
   const result = existing
-    ? await admin.from("enrollments").update({ status: "pending", enrolled_at: new Date().toISOString() }).eq("id", existing.id)
-    : await admin.from("enrollments").insert({ student_id: userId, course_id: courseId, status: "pending" });
+    ? await admin.from("enrollments").update({ ...studentDetails, status: "pending", enrolled_at: new Date().toISOString() }).eq("id", existing.id)
+    : await admin.from("enrollments").insert({ student_id: userId, course_id: courseId, status: "pending", ...studentDetails });
 
   if (result.error) redirect(`/enroll/${courseId}?error=failed`);
   revalidatePath("/admin/students");
