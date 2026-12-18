@@ -67,3 +67,12 @@
   .academy-sidebar-logout .academy-sidebar-text{display:block}
   .academy-sidebar-logout button{width:auto;min-height:37px;padding:8px 10px;border:0;background:transparent;color:#e3e9e4;font:600 10px "DM Sans",sans-serif}
 }
+
+
+/* Explicit, visible logout control */
+.academy-sidebar-logout{display:block}
+.academy-sidebar-logout-button{display:flex!important;align-items:center;gap:12px;width:100%;min-height:43px;padding:10px 12px!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:7px!important;background:rgba(255,255,255,.07)!important;color:#fff!important;text-align:left;font:700 12px "DM Sans",sans-serif;cursor:pointer}
+.academy-sidebar-logout-button span{display:inline-flex;flex:0 0 18px;justify-content:center}
+.academy-sidebar-logout-button:hover{background:rgba(255,255,255,.16)!important}
+.academy-sidebar-logout-button:disabled{opacity:.65;cursor:wait}
+@media(max-width:680px){.academy-sidebar-logout-button{width:auto;min-height:37px;padding:8px 12px!important;font-size:10px}}
