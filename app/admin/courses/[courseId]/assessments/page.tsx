@@ -21,6 +21,7 @@ export default async function AdminAssessmentsPage({ params, searchParams }: Pro
   ]);
   if (!course) redirect("/admin");
   if (!isAdmin && !profile.staff_roles?.includes("exam_manager") && course.instructor_id !== userId) redirect("/staff");
+  if (!isAdmin && !profile.staff_roles?.includes("exam_manager") && course.instructor_id !== userId) redirect("/staff");
   const errors: Record<string,string> = {
     invalid:"Please check the assessment details.", save:"Could not save the assessment. Try again.",
     questions:"Add at least one complete question with four options and a correct answer.",
