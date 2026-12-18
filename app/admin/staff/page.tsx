@@ -21,7 +21,7 @@ export default async function AdminStaffPage({ searchParams }: Props) {
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     searchParams,
   ]);
-  const emailById = new Map((authUsers.data?.users ?? []).map((user) => [user.id, user.email || ""]));
+  const emailById = new Map((authUsers.users ?? []).map((user) => [user.id, user.email || ""]));
   const staffList = staff ?? [];
 
   return (
@@ -64,7 +64,7 @@ export default async function AdminStaffPage({ searchParams }: Props) {
             <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Staff member</th><th>Email</th><th>Department</th><th>Access</th><th>Added</th></tr></thead><tbody>
               {staffList.map((member) => {
                 const email = emailById.get(member.id) || "Email unavailable";
-                const authUser = authUsers.data?.users.find((user) => user.id === member.id);
+                const authUser = authUsers.users.find((user) => user.id === member.id);
                 return <tr key={member.id}><td><strong>{member.full_name || "Staff member"}</strong><small>{member.id.slice(0, 8)}</small></td><td>{email}</td><td>People Operations</td><td><span className="admin-status status-published">{authUser?.email_confirmed_at ? "Active staff" : "Invite pending"}</span></td><td>{new Date(member.created_at).toLocaleDateString("en-GB")}</td></tr>;
               })}
             </tbody></table></div>}
