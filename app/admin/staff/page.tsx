@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LogoutButton from "../../dashboard/logout-button";
-import { createStaffAccount, reviewStaffApplication } from "./actions";
+import { createStaffAccount, reviewStaffApplication, assignStaffRoles } from "./actions";
+import { STAFF_ROLE_OPTIONS } from "@/lib/auth/staff-roles";
 
-type Props = { searchParams: Promise<{ created?: string; error?: string; reviewed?: string }> };
+type Props = { searchParams: Promise<{ created?: string; error?: string; reviewed?: string; roles?: string }> };
 
 export default async function AdminStaffPage({ searchParams }: Props) {
   const session = await createClient();
@@ -17,7 +18,7 @@ export default async function AdminStaffPage({ searchParams }: Props) {
 
   const admin = createAdminSupabaseClient();
   const [{ data: staff }, { data: authUsers }, params] = await Promise.all([
-    admin.from("profiles").select("id,full_name,created_at,staff_approval_status").eq("role", "staff").order("created_at", { ascending: false }),
+    admin.from("profiles").select("id,full_name,created_at,staff_approval_status,staff_roles").eq("role", "staff").order("created_at", { ascending: false }),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     searchParams,
   ]);
@@ -37,6 +38,8 @@ export default async function AdminStaffPage({ searchParams }: Props) {
         {params.reviewed === "approved" && <p className="admin-notice">Staff application approved. Workspace access is now enabled.</p>}
         {params.reviewed === "rejected" && <p className="admin-notice">Staff application rejected. Workspace access remains blocked.</p>}
         {params.error && <p className="admin-error">The requested action could not be completed. Please refresh and try again.</p>}
+        {params.roles === "updated" && <p className="admin-notice">Staff roles updated successfully.</p>}
+        {params.error === "roles" && <p className="admin-error">Could not update roles. Only approved staff accounts can receive roles.</p>}
         <div className="admin-stats">
           <div><span>Total staff applications/accounts</span><strong>{staffList.length}</strong></div>
           <div><span>Pending approval</span><strong>{pendingList.length}</strong></div>
@@ -54,6 +57,28 @@ export default async function AdminStaffPage({ searchParams }: Props) {
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Staff member</th><th>Email</th><th>Status</th><th>Added</th></tr></thead><tbody>
             {staffList.map((member) => <tr key={member.id}><td><strong>{member.full_name || "Staff member"}</strong></td><td>{emailById.get(member.id) || "Email unavailable"}</td><td><span className="admin-status status-published">{member.staff_approval_status === "approved" ? "Approved" : member.staff_approval_status === "rejected" ? "Rejected" : "Pending"}</span></td><td>{new Date(member.created_at).toLocaleDateString("en-GB")}</td></tr>)}
           </tbody></table></div>
+        </section>
+        <section className="admin-card admin-new-course">
+          <div className="admin-list-heading"><h2>Assign staff roles</h2><span>Approved staff only</span></div>
+          <p style={{marginBottom:18,color:"var(--muted)"}}>Select one or more roles for each approved staff member. Each role grants access only to its assigned academy module.</p>
+          <div style={{display:"grid",gap:18}}>
+            {staffList.filter((member) => member.staff_approval_status === "approved").map((member) => (
+              <form key={member.id} action={assignStaffRoles} style={{padding:18,border:"1px solid var(--line)",borderRadius:12}}>
+                <input type="hidden" name="user_id" value={member.id}/>
+                <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:14}}>
+                  <div><strong>{member.full_name || "Staff member"}</strong><small style={{display:"block",color:"var(--muted)"}}>{emailById.get(member.id) || "Email unavailable"}</small></div>
+                  <button className="button button-green" type="submit">Save roles ↗</button>
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:10}}>
+                  {STAFF_ROLE_OPTIONS.map((role) => <label key={role.id} style={{display:"flex",gap:9,alignItems:"flex-start",padding:12,border:"1px solid var(--line)",borderRadius:8}}>
+                    <input type="checkbox" name="staff_roles" value={role.id} defaultChecked={(member.staff_roles ?? []).includes(role.id)} style={{marginTop:3}}/>
+                    <span><strong>{role.label}</strong><small style={{display:"block",color:"var(--muted)"}}>{role.description}</small></span>
+                  </label>)}
+                </div>
+              </form>
+            ))}
+            {!staffList.some((member) => member.staff_approval_status === "approved") && <div className="admin-empty"><p>Approve a staff application first to assign roles.</p></div>}
+          </div>
         </section>
         <section className="admin-card admin-new-course">
           <div className="admin-list-heading"><h2>Admin-created staff account</h2><span>Optional</span></div>
