@@ -1,11 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { requireModuleAccess } from "@/lib/auth/staff-access";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 async function requireAdmin() {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect("/login");
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (profile?.role !== "admin") redirect("/staff");
+}
+
+async function requirePeopleManager() {
   await requireModuleAccess("people");
 }
 
@@ -39,7 +49,7 @@ export async function createStaffAccount(formData: FormData) {
 }
 
 export async function reviewStaffApplication(formData: FormData) {
-  await requireAdmin();
+  await requirePeopleManager();
   const userId = String(formData.get("user_id") || "");
   const decision = String(formData.get("decision") || "");
   if (!/^[0-9a-f-]{36}$/i.test(userId) || !["approved", "rejected"].includes(decision)) redirect("/admin/staff?error=review");
