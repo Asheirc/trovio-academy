@@ -92,7 +92,7 @@ function ClassroomControls({ classId, isTeacher }: { classId: string; isTeacher:
           {remoteParticipants.length === 0 ? <p className="lk-no-students">No other participants have joined yet.</p> : (
             <div className="lk-participant-list">
               {remoteParticipants.map((participant) => {
-                const publications = Array.from(participant.trackPublications.values());
+                const publications = Array.from(participant.trackPublications.values() as Iterable<{ source: Track.Source; trackSid: string; isMuted: boolean }>);
                 const camera = publications.find((publication) => publication.source === Track.Source.Camera);
                 const microphone = publications.find((publication) => publication.source === Track.Source.Microphone);
                 return (
