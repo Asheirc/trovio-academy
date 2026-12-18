@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { EgressClient, EncodedFileOutput, RoomServiceClient, S3Upload } from "livekit-server-sdk";
 import { requireModuleAccess } from "@/lib/auth/staff-access";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 function localTimeToUtc(value: string, timeZone: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
@@ -22,7 +23,8 @@ function localTimeToUtc(value: string, timeZone: string) {
 }
 
 async function requireAdmin() {
-  return requireModuleAccess("live_classes");
+  const access = await requireModuleAccess("live_classes");
+  return { ...access, supabase: createAdminSupabaseClient() };
 }
 
 function recordingConfig() {
@@ -37,7 +39,7 @@ function recordingConfig() {
 }
 
 export async function createLiveClass(formData: FormData) {
-  const { supabase, userId, isAdmin } = await requireAdmin();
+  const { supabase, userId, isAdmin, profile } = await requireAdmin();
   const courseId = String(formData.get("course_id") || "");
   const title = String(formData.get("title") || "").trim();
   const description = String(formData.get("description") || "").trim();
@@ -47,8 +49,7 @@ export async function createLiveClass(formData: FormData) {
   const allowedTimeZones = ["Asia/Dubai", "Asia/Kolkata", "Asia/Riyadh", "UTC"];
   if (!allowedTimeZones.includes(timeZone)) redirect("/admin/live-classes?error=date");
   if (!courseId || !title || !localDateTime || !Number.isInteger(duration) || duration < 5 || duration > 360) redirect("/admin/live-classes?error=required");
-  const { data: currentProfile } = await supabase.from("profiles").select("staff_roles").eq("id", userId).maybeSingle();
-  const canManageAll = isAdmin || currentProfile?.staff_roles?.includes("live_class_manager");
+  const canManageAll = isAdmin || profile.staff_roles?.includes("live_class_manager");
   if (!canManageAll) {
     const { data: assignedCourse } = await supabase.from("courses").select("id").eq("id", courseId).eq("instructor_id", userId).maybeSingle();
     if (!assignedCourse) redirect("/staff?error=course-access");
