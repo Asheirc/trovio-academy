@@ -152,19 +152,19 @@ function ClassroomControls({ classId, isTeacher, onRefreshRoom }: { classId: str
   </section>;
 }
 
-export default function LiveRoom({ classId }: { classId: string }) {
+export default function LiveRoom({ classId, guestName }: { classId: string; guestName?: string }) {
   const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [left, setLeft] = useState(false);
   const switchingRef = useRef(false);
-  const credentialsRef = useRef<Credentials | null>(null);
+  const credentialsRef = useRef<Credentials | null>(null);\n  const guestIdentityRef = useRef<string>(guestName ? crypto.randomUUID() : "");
   credentialsRef.current = credentials;
 
   async function refreshRoom(roomName?: string) {
     const response = await fetch("/api/livekit/token", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ classId, ...(roomName ? { breakoutRoomName: roomName } : {}) }),
+      body: JSON.stringify({ classId, ...(roomName ? { breakoutRoomName: roomName } : {}), ...(guestName ? { guestName, guestIdentity: guestIdentityRef.current } : {}) }),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not reconnect to the classroom.");
@@ -175,13 +175,13 @@ export default function LiveRoom({ classId }: { classId: string }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/livekit/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ classId }) })
+    fetch("/api/livekit/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ classId, ...(guestName ? { guestName, guestIdentity: guestIdentityRef.current } : {}) }) })
       .then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not join this class."); return data as Credentials; })
       .then((data) => { if (active) setCredentials(data); })
       .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Could not join this class."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [classId]);
+  }, [classId, guestName]);
 
   useEffect(() => {
     if (!credentials) return;
