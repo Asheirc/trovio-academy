@@ -12,7 +12,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
   const canManageAll = isAdmin || profile.staff_roles?.includes("live_class_manager");
 
   const [{ data: courses }, { data: classes }, params] = await Promise.all([
-    supabase.from("courses").select("id,title").order("created_at", { ascending: false }),
+    canManageAll ? supabase.from("courses").select("id,title").order("created_at", { ascending: false }) : supabase.from("courses").select("id,title").eq("instructor_id", userId).order("created_at", { ascending: false }),
     (canManageAll ? supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }) : supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").eq("created_by", userId).order("scheduled_at", { ascending: false })),
     searchParams,
   ]);
