@@ -2,6 +2,7 @@ import { requireModuleAccess } from "@/lib/auth/staff-access";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LogoutButton from "../../../dashboard/logout-button";
 import { createLesson, createSection, deleteLesson, deleteSection, setCourseStatus, updateSection } from "./actions";
@@ -39,11 +40,12 @@ export default async function AdminCourseBuilderPage({ params, searchParams }: P
 
   const admin = createAdminSupabaseClient();
   const [{ data: course }, { data: sections }, { data: lessons }] = await Promise.all([
-    admin.from("courses").select("id,title,slug,status").eq("id", courseId).maybeSingle(),
+    admin.from("courses").select("id,title,slug,status,instructor_id").eq("id", courseId).maybeSingle(),
     admin.from("course_sections").select("id,title,sort_order").eq("course_id", courseId).order("sort_order", { ascending: true }),
     admin.from("lessons").select("id,section_id,title,description,video_url,duration_seconds,sort_order,is_preview,resources").eq("course_id", courseId).order("sort_order", { ascending: true }),
   ]);
   if (!course) notFound();
+  if (!isAdmin && course.instructor_id !== userId) redirect("/staff");
 
   return (
     <main className="admin-shell">
