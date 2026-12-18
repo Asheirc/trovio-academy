@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -40,19 +40,37 @@ export default async function RecordedClassPage({ params }: Props) {
 
   let signedUrl = "";
   try {
-    if (liveClass.recording_path.startsWith("r2/")) {
+    const signR2Recording = async (key: string) => {
       const client = createR2Client();
-      signedUrl = await getSignedUrl(client, new GetObjectCommand({
-        Bucket: getR2BucketName(),
-        Key: liveClass.recording_path,
+      const bucket = getR2BucketName();
+      // Check that the object really exists before presenting a signed playback URL.
+      await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+      return getSignedUrl(client, new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
         ResponseContentType: "video/mp4",
       }), { expiresIn: 12 * 60 * 60 });
+    };
+
+    if (liveClass.recording_path.startsWith("r2/")) {
+      signedUrl = await signR2Recording(liveClass.recording_path);
     } else {
-      // Keep older recordings stored in Supabase Storage playable after the R2 migration.
+      // First try the original Supabase location for legacy recordings.
       const { data: legacy, error } = await adminClient.storage.from("class-recordings")
         .createSignedUrl(liveClass.recording_path, 60 * 60);
-      if (error || !legacy?.signedUrl) throw error || new Error("Legacy recording URL could not be created.");
-      signedUrl = legacy.signedUrl;
+      if (!error && legacy?.signedUrl) {
+        signedUrl = legacy.signedUrl;
+      } else {
+        // Some recordings created during the R2 migration kept the old database path
+        // even though LiveKit uploaded the MP4 to the new R2 key.
+        const r2Key = `r2/${liveClass.id}/class-recording.mp4`;
+        try {
+          signedUrl = await signR2Recording(r2Key);
+        } catch (r2Error) {
+          console.error("Recording not found in legacy Supabase Storage or R2:", { legacyError: error, r2Error });
+          throw new Error("Recording object was not found in either storage location.");
+        }
+      }
     }
   } catch (error) {
     console.error("Could not sign class recording URL:", error);
