@@ -21,6 +21,12 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
   const courseNames = new Map((courses || []).map((course) => [course.id, course.title]));
   const assignedCourseIds = new Set((courses ?? []).map((course) => course.id));
   const visibleClasses = canManageAll ? (classes ?? []) : (classes ?? []).filter((item) => assignedCourseIds.has(item.course_id));
+  const introClassIds = visibleClasses.filter((item) => item.public_intro).map((item) => item.id);
+  const { data: introGuests } = introClassIds.length
+    ? await admin.from("live_class_intro_guests").select("live_class_id,guest_name,first_joined_at").in("live_class_id", introClassIds).order("first_joined_at", { ascending: false })
+    : { data: [] as { live_class_id: string; guest_name: string; first_joined_at: string }[] };
+  const guestNamesByClass = new Map<string, string[]>();
+  for (const guest of introGuests ?? []) guestNamesByClass.set(guest.live_class_id, [...(guestNamesByClass.get(guest.live_class_id) || []), guest.guest_name]);
   const errors: Record<string, string> = {
     required: "Please complete the required fields and check the duration.",
     date: "Please select a valid date and time.", save: "The class could not be saved. Please try again.", status: "Invalid class status.", recording_config: "Recording setup is not complete. Add the Supabase S3 keys and server key in Vercel first.", recording_start: "The class could not start recording. Check the recording storage settings.", recording_stop: "The recording could not be stopped. Please retry.", recording_exists: "This class already has a recording session.",
@@ -66,7 +72,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
         {!visibleClasses.length ? <div className="admin-empty"><span>◉</span><h3>No live classes scheduled</h3><p>Your scheduled sessions will appear here.</p></div> : <div className="admin-table-wrap"><table className="admin-table">
           <thead><tr><th>Class</th><th>Course</th><th>Date & time</th><th>Status</th><th>Recording</th><th>Actions</th></tr></thead>
           <tbody>{visibleClasses.map((liveClass) => <tr key={liveClass.id}>
-            <td><strong>{liveClass.title}</strong><small>{liveClass.duration_minutes} minutes · {liveClass.public_intro ? "Free public introduction" : "Enrolled students"}</small>{liveClass.public_intro && <small><Link className="live-action-link" href={"/intro/" + liveClass.id}>Guest join page ↗</Link></small>}</td>
+            <td><strong>{liveClass.title}</strong><small>{liveClass.duration_minutes} minutes · {liveClass.public_intro ? "Free public introduction" : "Enrolled students"}</small>{liveClass.public_intro && <><small>{guestNamesByClass.get(liveClass.id)?.length || 0} guest attendees: {(guestNamesByClass.get(liveClass.id) || []).join(", ") || "No guests yet"}</small><small><Link className="live-action-link" href={"/intro/" + liveClass.id}>Public guest link ↗</Link></small></>}</td>
             <td>{courseNames.get(liveClass.course_id) || "Course"}</td>
             <td>{new Date(liveClass.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: liveClass.time_zone })} {liveClass.time_zone}</td>
             <td><span className={"admin-status live-status-" + liveClass.status}>{liveClass.status}</span></td>
