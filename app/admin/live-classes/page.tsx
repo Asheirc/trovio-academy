@@ -33,7 +33,8 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
     </header>
     <section className="admin-content">
       <div className="admin-heading"><div><span className="admin-kicker">LIVE CLASSROOM</span><h1>Live class schedule</h1><p>Schedule interactive video classes and manage each session.</p></div></div>
-      {params.created && <p className="admin-notice">Live class scheduled successfully.</p>}\n      {params.intro_created && <p className="admin-notice">Free introduction class created. Its public link is available below.</p>}
+      {params.created && <p className="admin-notice">Live class scheduled successfully.</p>}
+      {params.intro_created && <p className="admin-notice">Free introduction class created. Its public link is available below.</p>}
       {params.updated && <p className="admin-notice">Class status updated.</p>}
       {params.error && <p className="admin-error">{errors[params.error] || "Something went wrong."}</p>}
       <section className="admin-card live-schedule-card">
@@ -68,7 +69,8 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
             <td><strong>{liveClass.title}</strong><small>{liveClass.duration_minutes} minutes · {liveClass.public_intro ? "Free public introduction" : "Enrolled students"}</small>{liveClass.public_intro && <small><Link className="live-action-link" href={"/intro/" + liveClass.id}>Guest join page ↗</Link></small>}</td>
             <td>{courseNames.get(liveClass.course_id) || "Course"}</td>
             <td>{new Date(liveClass.scheduled_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: liveClass.time_zone })} {liveClass.time_zone}</td>
-            <td><span className={"admin-status live-status-" + liveClass.status}>{liveClass.status}</span></td>\n            <td><span className={"admin-status recording-status-" + liveClass.recording_status}>{liveClass.recording_status || "not started"}</span>{liveClass.recording_error && <small>{liveClass.recording_error}</small>}</td>
+            <td><span className={"admin-status live-status-" + liveClass.status}>{liveClass.status}</span></td>
+            <td><span className={"admin-status recording-status-" + liveClass.recording_status}>{liveClass.recording_status || "not started"}</span>{liveClass.recording_error && <small>{liveClass.recording_error}</small>}</td>
             <td className="live-action-cell">
               {liveClass.status !== "ended" && liveClass.status !== "cancelled" && <Link className="live-action-link" href={"/live/" + liveClass.id}>Open room</Link>}
               {liveClass.status === "scheduled" && <form action={updateLiveClassStatus}><input type="hidden" name="class_id" value={liveClass.id}/><input type="hidden" name="status" value="live"/><button className="live-mini-button" type="submit">Start</button></form>}
