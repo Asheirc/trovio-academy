@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
     const { data: course } = await admin.from("courses").select("instructor_id").eq("id", liveClass.course_id).maybeSingle();
     const isAdmin = profile.role === "admin";
     const isLiveManager = profile.role === "staff" && profile.staff_approval_status === "approved" && profile.staff_roles?.includes("live_class_manager");
-    const isTeacher = isAdmin || isLiveManager || liveClass.created_by === userId || course?.instructor_id === userId;
+    const isApprovedStaff = profile.role === "staff" && profile.staff_approval_status === "approved";
+    const isTeacher = isAdmin || (isApprovedStaff && (isLiveManager || liveClass.created_by === userId || course?.instructor_id === userId));
 
     if (!isTeacher) {
       const { data: enrollment } = await admin.from("enrollments").select("id")
