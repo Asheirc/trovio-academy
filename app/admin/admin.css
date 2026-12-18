@@ -76,3 +76,15 @@
 .academy-sidebar-logout-button:hover{background:rgba(255,255,255,.16)!important}
 .academy-sidebar-logout-button:disabled{opacity:.65;cursor:wait}
 @media(max-width:680px){.academy-sidebar-logout-button{width:auto;min-height:37px;padding:8px 12px!important;font-size:10px}}
+
+
+/* Keep workspace navigation discoverable without requiring hover */
+.academy-sidebar{width:248px;padding:27px 18px 20px;overflow-y:auto;overflow-x:hidden}
+.academy-sidebar-brand .brand-copy,.academy-sidebar-label span,.academy-sidebar-text{opacity:1;visibility:visible}
+.academy-sidebar-link{white-space:normal}
+.academy-sidebar-link[aria-current="page"]{background:rgba(255,255,255,.14);color:#fff}
+.academy-sidebar-link[aria-current="page"] .academy-sidebar-icon{color:#c2d5c3}
+.academy-sidebar-logout-button{white-space:nowrap}
+.academy-admin-main .dashboard-topbar{display:none}
+@media(min-width:681px){.academy-admin-main{margin-left:248px}}
+@media(max-width:680px){.academy-sidebar{position:relative;width:100%;inset:auto;padding:13px 14px}.academy-sidebar-brand{padding:0 4px 12px}.academy-sidebar-label{padding:13px 4px 8px}.academy-sidebar-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.academy-sidebar-link{flex:0 0 auto;min-height:37px;padding:8px 10px;font-size:10px;white-space:nowrap}.academy-sidebar-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px}.academy-sidebar-bottom button{width:auto}}
