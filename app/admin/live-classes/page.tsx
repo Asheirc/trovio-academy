@@ -1,4 +1,5 @@
 import { requireModuleAccess } from "@/lib/auth/staff-access";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -10,10 +11,11 @@ type Props = { searchParams: Promise<{ created?: string; updated?: string; error
 export default async function AdminLiveClassesPage({ searchParams }: Props) {
   const { supabase, userId, isAdmin, profile } = await requireModuleAccess("live_classes");
   const canManageAll = isAdmin || profile.staff_roles?.includes("live_class_manager");
+  const admin = createAdminSupabaseClient();
 
   const [{ data: courses }, { data: classes }, params] = await Promise.all([
-    canManageAll ? supabase.from("courses").select("id,title").order("created_at", { ascending: false }) : supabase.from("courses").select("id,title").eq("instructor_id", userId).order("created_at", { ascending: false }),
-    (canManageAll ? supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }) : supabase.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").eq("created_by", userId).order("scheduled_at", { ascending: false })),
+    canManageAll ? admin.from("courses").select("id,title").order("created_at", { ascending: false }) : admin.from("courses").select("id,title").eq("instructor_id", userId).order("created_at", { ascending: false }),
+    (canManageAll ? admin.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }) : admin.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").eq("created_by", userId).order("scheduled_at", { ascending: false })),
     searchParams,
   ]);
   const courseNames = new Map((courses || []).map((course) => [course.id, course.title]));
