@@ -39,7 +39,7 @@ export default async function AdminSidebar() {
       </nav>
       <div className="academy-sidebar-bottom">
         <Link className="academy-sidebar-link" href="/dashboard" title="Student view"><span className="academy-sidebar-icon" aria-hidden="true">↗</span><span className="academy-sidebar-text">Student view</span></Link>
-        <div className="academy-sidebar-logout"><span className="academy-sidebar-icon" aria-hidden="true">⇥</span><span className="academy-sidebar-text"><LogoutButton /></span></div>
+        <div className="academy-sidebar-logout"><LogoutButton className="academy-sidebar-logout-button" /></div>
       </div>
     </aside>
   );
