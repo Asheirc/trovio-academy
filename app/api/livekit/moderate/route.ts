@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RoomServiceClient } from "livekit-server-sdk";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -18,15 +19,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid classroom moderation request." }, { status: 400 });
     }
 
+    const admin = createAdminSupabaseClient();
     const [{ data: profile }, { data: liveClass }] = await Promise.all([
-      supabase.from("profiles").select("role").eq("id", userId).maybeSingle(),
-      supabase.from("live_classes").select("id,course_id,room_name,created_by,status").eq("id", classId).maybeSingle(),
+      admin.from("profiles").select("role,staff_approval_status,staff_roles").eq("id", userId).maybeSingle(),
+      admin.from("live_classes").select("id,course_id,room_name,created_by,status").eq("id", classId).maybeSingle(),
     ]);
     if (!profile || !liveClass || liveClass.status === "ended" || liveClass.status === "cancelled") {
       return NextResponse.json({ error: "This classroom is unavailable." }, { status: 404 });
     }
-    const { data: course } = await supabase.from("courses").select("instructor_id").eq("id", liveClass.course_id).maybeSingle();
-    const isTeacher = profile.role === "admin" || liveClass.created_by === userId || course?.instructor_id === userId;
+    const { data: course } = await admin.from("courses").select("instructor_id").eq("id", liveClass.course_id).maybeSingle();
+    const isLiveManager = profile.role === "staff" && profile.staff_approval_status === "approved" && profile.staff_roles?.includes("live_class_manager");
+    const isTeacher = profile.role === "admin" || isLiveManager || liveClass.created_by === userId || course?.instructor_id === userId;
     if (!isTeacher) return NextResponse.json({ error: "Only the tutor can control other participants." }, { status: 403 });
 
     const apiKey = process.env.LIVEKIT_API_KEY;
