@@ -149,3 +149,36 @@ export async function updateLiveClassStatus(formData: FormData) {
   revalidatePath("/dashboard/recorded-classes");
   redirect("/admin/live-classes?updated=1");
 }
+
+
+export async function createIntroClass(formData: FormData) {
+  const { supabase, userId, isAdmin, profile } = await requireAdmin();
+  const courseId = String(formData.get("course_id") || "");
+  const title = String(formData.get("title") || "").trim();
+  const description = String(formData.get("description") || "").trim();
+  const localDateTime = String(formData.get("scheduled_at") || "");
+  const timeZone = String(formData.get("time_zone") || "Asia/Dubai");
+  const duration = Number(formData.get("duration_minutes") || 45);
+  const allowedTimeZones = ["Asia/Dubai", "Asia/Kolkata", "Asia/Riyadh", "UTC"];
+  if (!allowedTimeZones.includes(timeZone)) redirect("/admin/live-classes?error=date");
+  if (!courseId || !title || !localDateTime || !Number.isInteger(duration) || duration < 5 || duration > 180) redirect("/admin/live-classes?error=required");
+  const canManageAll = isAdmin || profile.staff_roles?.includes("live_class_manager");
+  if (!canManageAll) {
+    const { data: assignedCourse } = await supabase.from("courses").select("id").eq("id", courseId).eq("instructor_id", userId).maybeSingle();
+    if (!assignedCourse) redirect("/staff?error=course-access");
+  }
+  let scheduledAt: string;
+  try { scheduledAt = localTimeToUtc(localDateTime, timeZone); }
+  catch { redirect("/admin/live-classes?error=date"); }
+  const { error } = await supabase.from("live_classes").insert({
+    course_id: courseId, title, description: description || "Free public introduction session",
+    scheduled_at: scheduledAt, duration_minutes: duration, time_zone: timeZone,
+    created_by: userId, status: "scheduled", public_intro: true,
+  });
+  if (error) {
+    console.error("Create public introduction class failed:", error);
+    redirect("/admin/live-classes?error=save");
+  }
+  revalidatePath("/admin/live-classes");
+  redirect("/admin/live-classes?intro_created=1");
+}
