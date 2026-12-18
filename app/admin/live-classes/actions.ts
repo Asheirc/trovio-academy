@@ -80,8 +80,12 @@ export async function updateLiveClassStatus(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(id) || !["live", "ended", "cancelled"].includes(status)) redirect("/admin/live-classes?error=status");
 
   const { data: liveClass } = await supabase.from("live_classes")
-    .select("id,room_name,recording_egress_id,recording_status,created_by").eq("id", id).eq(canManageAll ? "id" : "created_by", canManageAll ? id : userId).maybeSingle();
+    .select("id,course_id,room_name,recording_egress_id,recording_status,created_by").eq("id", id).maybeSingle();
   if (!liveClass) redirect("/admin/live-classes?error=save");
+  if (!canManageAll) {
+    const { data: assignedCourse } = await supabase.from("courses").select("id").eq("id", liveClass.course_id).eq("instructor_id", userId).maybeSingle();
+    if (!assignedCourse) redirect("/staff");
+  }
 
   if (status === "live") {
     if (liveClass.recording_egress_id) redirect("/admin/live-classes?error=recording_exists");
