@@ -15,7 +15,7 @@ export default async function AdminStudentsPage({ searchParams }: Props) {
   const [{ data: students }, { data: courses }, { data: enrollments }, params] = await Promise.all([
     admin.from("profiles").select("id,full_name,created_at").eq("role", "student").order("created_at", { ascending: false }),
     admin.from("courses").select("id,title,status").order("title"),
-    admin.from("enrollments").select("id,student_id,course_id,status,enrolled_at").order("enrolled_at", { ascending: false }),
+    admin.from("enrollments").select("id,student_id,course_id,status,enrolled_at,student_name,student_phone,student_email").order("enrolled_at", { ascending: false }),
     searchParams,
   ]);
   const studentMap = new Map((students ?? []).map((student) => [student.id, student]));
@@ -47,7 +47,7 @@ export default async function AdminStudentsPage({ searchParams }: Props) {
           <div className="admin-list-heading"><h2>Enrolment requests awaiting approval</h2><span>{pending.length} pending</span></div>
           {!pending.length ? <div className="admin-empty"><h3>No pending requests</h3><p>New student requests will appear here.</p></div> :
             <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Student</th><th>Course</th><th>Requested</th><th>Action</th></tr></thead><tbody>
-              {pending.map((item) => { const student = studentMap.get(item.student_id); const course = courseMap.get(item.course_id); return <tr key={item.id}><td><strong>{student?.full_name || "Student"}</strong><small>{item.student_id.slice(0, 8)}</small></td><td>{course?.title || "Course unavailable"}</td><td>{new Date(item.enrolled_at).toLocaleDateString("en-GB")}</td><td><form action={approveEnrollment}><input type="hidden" name="enrollment_id" value={item.id}/><button className="button button-green" type="submit">Approve access</button></form></td></tr>; })}
+              {pending.map((item) => { const student = studentMap.get(item.student_id); const course = courseMap.get(item.course_id); return <tr key={item.id}><td><strong>{item.student_name || student?.full_name || "Student"}</strong><small>{item.student_phone || "No contact number"}</small><small>{item.student_email || item.student_id.slice(0, 8)}</small></td><td>{course?.title || "Course unavailable"}</td><td>{new Date(item.enrolled_at).toLocaleDateString("en-GB")}</td><td><form action={approveEnrollment}><input type="hidden" name="enrollment_id" value={item.id}/><button className="button button-green" type="submit">Approve access</button></form></td></tr>; })}
             </tbody></table></div>}
         </section>
         <section className="admin-card admin-new-course">
