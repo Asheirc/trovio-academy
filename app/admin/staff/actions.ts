@@ -81,13 +81,15 @@ export async function assignStaffRoles(formData: FormData) {
   if (lookupError || !target || target.role !== "staff" || target.staff_approval_status !== "approved") {
     redirect("/admin/staff?error=roles");
   }
-  const { error } = await admin.from("profiles").update({ staff_roles: [...new Set(roles)], updated_at: new Date().toISOString() }).eq("id", userId);
-  if (error) redirect("/admin/staff?error=roles");
-
   if (roles.includes("instructor")) {
     if (courseIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) redirect("/admin/staff?error=roles");
     const { data: validCourses, error: courseLookupError } = await admin.from("courses").select("id").in("id", courseIds);
     if (courseLookupError || (validCourses ?? []).length !== courseIds.length) redirect("/admin/staff?error=roles");
+  }
+  const { error } = await admin.from("profiles").update({ staff_roles: [...new Set(roles)], updated_at: new Date().toISOString() }).eq("id", userId);
+  if (error) redirect("/admin/staff?error=roles");
+
+  if (roles.includes("instructor")) {
     const { error: clearError } = await admin.from("courses").update({ instructor_id: null }).eq("instructor_id", userId);
     if (clearError) redirect("/admin/staff?error=roles");
     if (courseIds.length) {
