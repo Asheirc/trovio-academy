@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LogoutButton from "../../dashboard/logout-button";
-import { createStaffAccount } from "./actions";
+import { createStaffAccount, reviewStaffApplication } from "./actions";
 
-type Props = { searchParams: Promise<{ created?: string; error?: string }> };
+type Props = { searchParams: Promise<{ created?: string; error?: string; reviewed?: string }> };
 
 export default async function AdminStaffPage({ searchParams }: Props) {
   const session = await createClient();
@@ -17,12 +17,13 @@ export default async function AdminStaffPage({ searchParams }: Props) {
 
   const admin = createAdminSupabaseClient();
   const [{ data: staff }, { data: authUsers }, params] = await Promise.all([
-    admin.from("profiles").select("id,full_name,created_at").eq("role", "staff").order("created_at", { ascending: false }),
+    admin.from("profiles").select("id,full_name,created_at,staff_approval_status").eq("role", "staff").order("created_at", { ascending: false }),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     searchParams,
   ]);
-  const emailById = new Map((authUsers.users ?? []).map((user) => [user.id, user.email || ""]));
   const staffList = staff ?? [];
+  const pendingList = staffList.filter((member) => member.staff_approval_status === "pending");
+  const emailById = new Map((authUsers.users ?? []).map((user) => [user.id, user.email || ""]));
 
   return (
     <main className="admin-shell">
@@ -31,43 +32,38 @@ export default async function AdminStaffPage({ searchParams }: Props) {
         <div className="admin-top-actions"><Link href="/admin">Courses</Link><Link href="/admin/students">Students</Link><Link href="/admin/staff">People Ops</Link><Link href="/dashboard">Student view</Link><LogoutButton /></div>
       </header>
       <section className="admin-content">
-        <div className="admin-heading">
-          <div><span className="admin-kicker">TROVIO ACADEMY · PEOPLE OPERATIONS</span><h1>Staff management</h1><p>Create staff accounts and manage access to the academy workspace.</p></div>
-        </div>
-        {params.created === "1" && <p className="admin-notice">Staff invitation sent. They can set their password using the email link.</p>}
-        {params.error === "details" && <p className="admin-error">Enter a valid full name and email address.</p>}
-        {params.error === "exists" && <p className="admin-error">An account already exists with this email address.</p>}
-        {params.error === "lookup" && <p className="admin-error">Could not verify existing accounts. Please try again.</p>}
-        {params.error === "invite" && <p className="admin-error">Could not send the staff invitation. Check the email and try again.</p>}
-        {params.error === "profile" && <p className="admin-error">The staff profile could not be created. The invitation was cancelled; please try again.</p>}
+        <div className="admin-heading"><div><span className="admin-kicker">TROVIO ACADEMY · PEOPLE OPERATIONS</span><h1>Staff management</h1><p>Review staff applications and manage access to the academy workspace.</p></div></div>
+        {params.created === "1" && <p className="admin-notice">Staff invitation sent successfully.</p>}
+        {params.reviewed === "approved" && <p className="admin-notice">Staff application approved. Workspace access is now enabled.</p>}
+        {params.reviewed === "rejected" && <p className="admin-notice">Staff application rejected. Workspace access remains blocked.</p>}
+        {params.error && <p className="admin-error">The requested action could not be completed. Please refresh and try again.</p>}
         <div className="admin-stats">
-          <div><span>Total staff</span><strong>{staffList.length}</strong></div>
-          <div><span>Department</span><strong style={{fontSize:20}}>People Ops</strong></div>
-          <div><span>Access level</span><strong style={{fontSize:20}}>Staff</strong></div>
+          <div><span>Total staff applications/accounts</span><strong>{staffList.length}</strong></div>
+          <div><span>Pending approval</span><strong>{pendingList.length}</strong></div>
+          <div><span>Approved staff</span><strong>{staffList.filter((m) => m.staff_approval_status === "approved").length}</strong></div>
         </div>
+        <section className="admin-card live-list-card">
+          <div className="admin-list-heading"><h2>Staff approval requests</h2><span>{pendingList.length} pending</span></div>
+          {!pendingList.length ? <div className="admin-empty"><h3>No pending applications</h3><p>New staff applications will appear here after registration.</p></div> :
+            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Applicant</th><th>Email</th><th>Applied</th><th>Decision</th></tr></thead><tbody>
+              {pendingList.map((member) => <tr key={member.id}><td><strong>{member.full_name || "Staff applicant"}</strong><small>{member.id.slice(0, 8)}</small></td><td>{emailById.get(member.id) || "Email unavailable"}</td><td>{new Date(member.created_at).toLocaleDateString("en-GB")}</td><td><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><form action={reviewStaffApplication}><input type="hidden" name="user_id" value={member.id}/><input type="hidden" name="decision" value="approved"/><button className="button button-green" type="submit">Approve</button></form><form action={reviewStaffApplication}><input type="hidden" name="user_id" value={member.id}/><input type="hidden" name="decision" value="rejected"/><button className="button" type="submit">Reject</button></form></div></td></tr>)}
+            </tbody></table></div>}
+        </section>
         <section className="admin-card admin-new-course">
-          <div className="admin-list-heading"><h2>Create a staff account</h2><span>Admin only</span></div>
+          <div className="admin-list-heading"><h2>Existing staff accounts</h2><span>{staffList.length} total</span></div>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Staff member</th><th>Email</th><th>Status</th><th>Added</th></tr></thead><tbody>
+            {staffList.map((member) => <tr key={member.id}><td><strong>{member.full_name || "Staff member"}</strong></td><td>{emailById.get(member.id) || "Email unavailable"}</td><td><span className="admin-status status-published">{member.staff_approval_status === "approved" ? "Approved" : member.staff_approval_status === "rejected" ? "Rejected" : "Pending"}</span></td><td>{new Date(member.created_at).toLocaleDateString("en-GB")}</td></tr>)}
+          </tbody></table></div>
+        </section>
+        <section className="admin-card admin-new-course">
+          <div className="admin-list-heading"><h2>Admin-created staff account</h2><span>Optional</span></div>
           <form action={createStaffAccount}>
             <div className="admin-form-grid">
               <label className="admin-field">Full name<input name="full_name" type="text" required minLength={2} maxLength={100} placeholder="Staff member name"/></label>
               <label className="admin-field">Email address<input name="email" type="email" required placeholder="staff@example.com"/></label>
             </div>
-            <div className="admin-form-footer">
-              <p>An invitation email will be sent. The staff member creates their own password. Admin access is never granted.</p>
-              <button className="button button-green" type="submit">Create staff account ↗</button>
-            </div>
+            <div className="admin-form-footer"><p>This creates an approved staff account and sends a password setup email. Admin access is never granted.</p><button className="button button-green" type="submit">Invite staff ↗</button></div>
           </form>
-        </section>
-        <section className="admin-card live-list-card">
-          <div className="admin-list-heading"><h2>People Operations team</h2><span>{staffList.length} staff accounts</span></div>
-          {!staffList.length ? <div className="admin-empty"><h3>No staff accounts yet</h3><p>Create the first staff account using the form above.</p></div> :
-            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Staff member</th><th>Email</th><th>Department</th><th>Access</th><th>Added</th></tr></thead><tbody>
-              {staffList.map((member) => {
-                const email = emailById.get(member.id) || "Email unavailable";
-                const authUser = authUsers.users.find((user) => user.id === member.id);
-                return <tr key={member.id}><td><strong>{member.full_name || "Staff member"}</strong><small>{member.id.slice(0, 8)}</small></td><td>{email}</td><td>People Operations</td><td><span className="admin-status status-published">{authUser?.email_confirmed_at ? "Active staff" : "Invite pending"}</span></td><td>{new Date(member.created_at).toLocaleDateString("en-GB")}</td></tr>;
-              })}
-            </tbody></table></div>}
         </section>
       </section>
       <footer className="admin-footer">© {new Date().getFullYear()} TROVIO E-Commerce Solution</footer>
