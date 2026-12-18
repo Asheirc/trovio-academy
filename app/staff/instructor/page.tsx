@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import LogoutButton from "../../dashboard/logout-button";
 
 export default async function InstructorWorkspacePage() {
@@ -11,9 +12,10 @@ export default async function InstructorWorkspacePage() {
   const { data: profile } = await supabase.from("profiles").select("role,staff_approval_status,staff_roles,full_name").eq("id", userId).maybeSingle();
   if (profile?.role === "admin") redirect("/admin");
   if (profile?.role !== "staff" || profile.staff_approval_status !== "approved" || !profile.staff_roles?.includes("instructor")) redirect("/staff");
+  const admin = createAdminSupabaseClient();
   const [{ data: courses }, { data: classes }] = await Promise.all([
-    supabase.from("courses").select("id,title,status,short_description").eq("instructor_id", userId).order("title"),
-    supabase.from("live_classes").select("id,title,course_id,scheduled_at,status").eq("created_by", userId).order("scheduled_at", { ascending: false }).limit(20),
+    admin.from("courses").select("id,title,status,short_description").eq("instructor_id", userId).order("title"),
+    admin.from("live_classes").select("id,title,course_id,scheduled_at,status").eq("created_by", userId).order("scheduled_at", { ascending: false }).limit(20),
   ]);
   const courseMap = new Map((courses ?? []).map((course) => [course.id, course.title]));
   return <main className="dashboard-page">
