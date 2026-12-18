@@ -92,7 +92,7 @@ export async function updateLiveClassStatus(formData: FormData) {
     if (liveClass.recording_egress_id) redirect("/admin/live-classes?error=recording_exists");
     const config = recordingConfig();
     if (!config) redirect("/admin/live-classes?error=recording_config");
-    const recordingPath = `${id}/class-recording.mp4`;
+    const recordingPath = `r2/${id}/class-recording.mp4`;
     try {
       const output = new EncodedFileOutput({
         filepath: recordingPath,
