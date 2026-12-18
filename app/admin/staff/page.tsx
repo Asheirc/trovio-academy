@@ -30,7 +30,7 @@ export default async function AdminStaffPage({ searchParams }: Props) {
         <div className="admin-top-actions"><Link href="/admin">Courses</Link><Link href="/admin/students">Students</Link><Link href="/admin/staff">People Ops</Link><Link href="/dashboard">Student view</Link><LogoutButton /></div>
       </header>
       <section className="admin-content">
-        <div className="admin-heading"><div><span className="admin-kicker">TROVIO ACADEMY · PEOPLE OPERATIONS</span><h1>Staff management</h1><p>Review staff applications and manage access to the academy workspace.</p></div></div>
+        <div className="admin-heading"><div><span className="admin-kicker">TROVIO ACADEMY · STAFF</span><h1>Staff management</h1><p>Review staff applications and manage access to the academy workspace.</p></div></div>
         {params.created === "1" && <p className="admin-notice">Staff invitation sent successfully.</p>}
         {params.reviewed === "approved" && <p className="admin-notice">Staff application approved. Workspace access is now enabled.</p>}
         {params.reviewed === "rejected" && <p className="admin-notice">Staff application rejected. Workspace access remains blocked.</p>}
