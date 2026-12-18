@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import LiveRoom from "@/app/live/[classId]/live-room";
 
 export default function GuestIntroJoin({ classId, title }: { classId: string; title: string }) {
   const [name, setName] = useState("");
   const [joinedName, setJoinedName] = useState("");
   const [error, setError] = useState("");
-  function join(event: React.FormEvent<HTMLFormElement>) {
+  function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const clean = name.trim();
     if (clean.length < 2) { setError("Please enter at least 2 characters."); return; }
