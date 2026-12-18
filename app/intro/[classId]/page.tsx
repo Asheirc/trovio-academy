@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import GuestIntroJoin from "./guest-intro-join";
 
 type Props = { params: Promise<{ classId: string }> };
 
 export default async function PublicIntroClassPage({ params }: Props) {
   const { classId } = await params;
-  const supabase = await createClient();
+  const supabase = createAdminSupabaseClient();
   const { data: liveClass } = await supabase.from("live_classes")
     .select("id,title,status,public_intro").eq("id", classId).eq("public_intro", true).maybeSingle();
 
