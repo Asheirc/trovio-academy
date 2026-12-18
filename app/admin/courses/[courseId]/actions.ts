@@ -121,7 +121,9 @@ export async function setCourseStatus(formData: FormData) {
   const status = String(formData.get("status") || "");
   if (!courseId || !["draft", "published"].includes(status)) redirect("/admin");
 
-  const admin = await requireAdmin(courseId);
+  const access = await requireModuleAccess("teaching");
+  if (!access.isAdmin) redirect("/staff");
+  const admin = createAdminSupabaseClient();
   const { data: course } = await admin.from("courses").select("id").eq("id", courseId).maybeSingle();
   if (!course) redirect("/admin");
 
