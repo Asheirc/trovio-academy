@@ -15,7 +15,7 @@ export default async function AdminLiveClassesPage({ searchParams }: Props) {
 
   const [{ data: courses }, { data: classes }, params] = await Promise.all([
     canManageAll ? admin.from("courses").select("id,title").order("created_at", { ascending: false }) : admin.from("courses").select("id,title").eq("instructor_id", userId).order("created_at", { ascending: false }),
-    (canManageAll ? admin.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }) : admin.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").eq("created_by", userId).order("scheduled_at", { ascending: false })),
+    (canManageAll ? admin.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").order("scheduled_at", { ascending: false }) : admin.from("live_classes").select("id,title,course_id,scheduled_at,duration_minutes,status,time_zone,recording_status,recording_error").in("course_id", (courses ?? []).map((course) => course.id)).order("scheduled_at", { ascending: false })),
     searchParams,
   ]);
   const courseNames = new Map((courses || []).map((course) => [course.id, course.title]));
