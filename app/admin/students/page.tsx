@@ -1,3 +1,4 @@
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -8,12 +9,7 @@ import { approveEnrollment, createEnrollment } from "./actions";
 type Props = { searchParams: Promise<{ created?: string; approved?: string; error?: string }> };
 
 export default async function AdminStudentsPage({ searchParams }: Props) {
-  const session = await createClient();
-  const { data: claims } = await session.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-  const { data: profile } = await session.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { supabase: session, userId } = await requireModuleAccess("students");
 
   const admin = createAdminSupabaseClient();
   const [{ data: students }, { data: courses }, { data: enrollments }, params] = await Promise.all([
