@@ -159,7 +159,7 @@ export default function LiveRoom({ classId, guestName }: { classId: string; gues
   const [left, setLeft] = useState(false);
   const switchingRef = useRef(false);
   const credentialsRef = useRef<Credentials | null>(null);
-  const guestIdentityRef = useRef<string>(guestName ? crypto.randomUUID() : "");
+  const guestIdentityRef = useRef<string>("");
   credentialsRef.current = credentials;
 
   async function refreshRoom(roomName?: string) {
