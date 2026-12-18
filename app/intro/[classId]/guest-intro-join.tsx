@@ -14,7 +14,7 @@ export default function GuestIntroJoin({ classId, title }: { classId: string; ti
     setError("");
     setJoinedName(clean);
   }
-  if (joinedName) return <LiveRoom classId={classId} guestName={joinedName} />;
+  if (joinedName) return <main className="live-page"><header className="live-topbar"><div className="brand"><span className="brand-mark">T</span><span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span></div><div className="live-top-title"><span>FREE INTRODUCTION CLASS</span><strong>{title}</strong></div><a className="live-exit-link" href="/">Exit classroom</a></header><LiveRoom classId={classId} guestName={joinedName} /></main>;
   return <main className="intro-guest-page">
     <section className="intro-guest-card">
       <div className="brand"><span className="brand-mark">T</span><span className="brand-copy"><strong>TROVIO</strong><small>ACADEMY</small></span></div>
