@@ -52,7 +52,7 @@ export default async function DashboardPage() {
         <article className="dashboard-empty" style={{margin:0,padding:20}}><p className="eyebrow">CERTIFICATES</p><h2 style={{fontSize:30,margin:"8px 0"}}>{certificates ?? 0}</h2><Link className="text-link" href="/dashboard/certificates">View certificates →</Link></article>
       </div>
 
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:36}}><div><p className="eyebrow">YOUR LEARNING</p><h2>My courses</h2></div><Link className="text-link" href="/dashboard/live-classes">Live classes →</Link></div>
+      <div id="my-courses" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:36}}><div><p className="eyebrow">YOUR LEARNING</p><h2>My courses</h2></div><Link className="text-link" href="/dashboard/live-classes">Live classes →</Link></div>
       {courses.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(250px,1fr))",gap:16,marginTop:18}}>{courses.map(course => {
         const ids = lessons.filter(x => x.course_id === course.id).map(x => x.id);
         const done = ids.filter(id => completed.has(id)).length;
