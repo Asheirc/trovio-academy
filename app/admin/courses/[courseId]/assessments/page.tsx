@@ -11,7 +11,7 @@ type Props = { params: Promise<{ courseId: string }>; searchParams: Promise<{ er
 export default async function AdminAssessmentsPage({ params, searchParams }: Props) {
   const { courseId } = await params;
   const query = await searchParams;
-  const { userId, isAdmin } = await requireModuleAccess("exams");
+  const { userId, isAdmin, profile } = await requireModuleAccess("exams");
   const admin = createAdminSupabaseClient();
   const [{ data: course }, { data: assessments }, { data: attempts }, { data: submissions }] = await Promise.all([
     admin.from("courses").select("id,title,instructor_id").eq("id",courseId).maybeSingle(),
@@ -20,7 +20,7 @@ export default async function AdminAssessmentsPage({ params, searchParams }: Pro
     admin.from("assignment_submissions").select("id,assessment_id,student_id,submission_text,submission_url,status,score,feedback,submitted_at").order("submitted_at",{ascending:false}),
   ]);
   if (!course) redirect("/admin");
-  if (!isAdmin && course.instructor_id !== userId) redirect("/staff");
+  if (!isAdmin && !profile.staff_roles?.includes("exam_manager") && course.instructor_id !== userId) redirect("/staff");
   const errors: Record<string,string> = {
     invalid:"Please check the assessment details.", save:"Could not save the assessment. Try again.",
     questions:"Add at least one complete question with four options and a correct answer.",
