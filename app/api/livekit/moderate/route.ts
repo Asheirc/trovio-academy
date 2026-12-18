@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
     }
     const { data: course } = await admin.from("courses").select("instructor_id").eq("id", liveClass.course_id).maybeSingle();
     const isLiveManager = profile.role === "staff" && profile.staff_approval_status === "approved" && profile.staff_roles?.includes("live_class_manager");
-    const isTeacher = profile.role === "admin" || isLiveManager || liveClass.created_by === userId || course?.instructor_id === userId;
+    const isApprovedStaff = profile.role === "staff" && profile.staff_approval_status === "approved";
+    const isTeacher = profile.role === "admin" || (isApprovedStaff && (isLiveManager || liveClass.created_by === userId || course?.instructor_id === userId));
     if (!isTeacher) return NextResponse.json({ error: "Only the tutor can control other participants." }, { status: 403 });
 
     const apiKey = process.env.LIVEKIT_API_KEY;
