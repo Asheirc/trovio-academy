@@ -1,3 +1,4 @@
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -6,12 +7,7 @@ import { publishAnnouncement } from "./actions";
 type Props = { searchParams: Promise<{ sent?: string; error?: string }> };
 
 export default async function AnnouncementsAdminPage({ searchParams }: Props) {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { supabase, userId } = await requireModuleAccess("announcements");
 
   const [{ data: announcements }, params] = await Promise.all([
     supabase.from("announcements").select("id,title,body,category,created_at").order("created_at", { ascending: false }).limit(30),
