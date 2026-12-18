@@ -1,6 +1,11 @@
 alter table public.profiles
   add column if not exists staff_approval_status text not null default 'approved';
 
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles
+  add constraint profiles_role_check
+  check (role in ('student','instructor','admin','staff'));
+
 alter table public.profiles
   add constraint profiles_staff_approval_status_check
   check (staff_approval_status in ('pending','approved','rejected'));
