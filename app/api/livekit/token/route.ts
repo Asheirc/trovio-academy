@@ -38,6 +38,18 @@ export async function POST(request: NextRequest) {
       if (!enrollment) return NextResponse.json({ error: "An active course enrollment is required to join." }, { status: 403 });
     }
 
+    let roomName = liveClass.room_name;
+    const requestedBreakoutRoom = typeof body.breakoutRoomName === "string" ? body.breakoutRoomName : "";
+    if (requestedBreakoutRoom) {
+      const { data: group } = await admin.from("live_class_breakout_groups")
+        .select("id,room_name").eq("live_class_id", liveClass.id).eq("room_name", requestedBreakoutRoom).maybeSingle();
+      if (!group) return NextResponse.json({ error: "Breakout room not found." }, { status: 404 });
+      const { data: membership } = await admin.from("live_class_breakout_members")
+        .select("id").eq("live_class_id", liveClass.id).eq("group_id", group.id).eq("participant_identity", userId).maybeSingle();
+      if (!membership) return NextResponse.json({ error: "You are not assigned to this breakout group." }, { status: 403 });
+      roomName = group.room_name;
+    }
+
     const apiKey = process.env.LIVEKIT_API_KEY;
     const apiSecret = process.env.LIVEKIT_API_SECRET;
     const serverUrl = process.env.LIVEKIT_URL;
@@ -49,11 +61,11 @@ export async function POST(request: NextRequest) {
       identity: userId, name: profile.full_name || (isTeacher ? "Instructor" : "Student"), ttl: "2h",
     });
     accessToken.addGrant({
-      roomJoin: true, room: liveClass.room_name, canPublish: true, canSubscribe: true, canPublishData: true,
+      roomJoin: true, room: roomName, canPublish: true, canSubscribe: true, canPublishData: true,
       ...(isTeacher ? { roomAdmin: true } : {}),
     });
     const participantToken = await accessToken.toJwt();
-    return NextResponse.json({ serverUrl, participantToken, isTeacher }, { status: 201 });
+    return NextResponse.json({ serverUrl, participantToken, isTeacher, roomName }, { status: 201 });
   } catch (error) {
     console.error("LiveKit token error:", error);
     return NextResponse.json({ error: "Unable to prepare the live classroom. Please try again." }, { status: 500 });
