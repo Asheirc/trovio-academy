@@ -15,6 +15,8 @@ export default async function DashboardPage() {
     .eq("id", userId)
     .maybeSingle();
 
+  if (profile?.role === "staff") redirect("/staff");
+
   if (!profile) {
     return (
       <main className="dashboard-page">
