@@ -99,7 +99,7 @@ export async function createAssessment(formData: FormData) {
 export async function publishAssessment(formData: FormData) {
   const courseId = String(formData.get("course_id") || "");
   const assessmentId = String(formData.get("assessment_id") || "");
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   const { data: assessment } = await admin.from("assessments").select("id,kind").eq("id", assessmentId).eq("course_id", courseId).maybeSingle();
   if (!assessment) redirect(`/admin/courses/${courseId}/assessments?error=missing`);
   if (assessment.kind === "quiz") {
@@ -115,7 +115,7 @@ export async function publishAssessment(formData: FormData) {
 export async function closeAssessment(formData: FormData) {
   const courseId = String(formData.get("course_id") || "");
   const assessmentId = String(formData.get("assessment_id") || "");
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   await admin.from("assessments").update({ status: "closed", updated_at: new Date().toISOString() }).eq("id", assessmentId).eq("course_id", courseId);
   revalidatePath(`/admin/courses/${courseId}/assessments`);
   revalidatePath(`/dashboard/courses/${courseId}/assessments`);
@@ -127,7 +127,7 @@ export async function reviewAssignment(formData: FormData) {
   const submissionId = String(formData.get("submission_id") || "");
   const score = Number(formData.get("score"));
   const feedback = String(formData.get("feedback") || "").trim();
-  const admin = await requireAdmin();
+  const admin = await requireAdmin(courseId);
   const { data: submission } = await admin.from("assignment_submissions").select("id,assessment_id,student_id").eq("id", submissionId).maybeSingle();
   if (!submission || !Number.isInteger(score) || score < 0) redirect(`/admin/courses/${courseId}/assessments?error=review`);
   const { data: assessment } = await admin.from("assessments").select("total_marks,course_id").eq("id", submission.assessment_id).maybeSingle();
