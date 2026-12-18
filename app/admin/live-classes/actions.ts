@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { EgressClient, EncodedFileOutput, RoomServiceClient, S3Upload } from "livekit-server-sdk";
-import { createClient } from "@/lib/supabase/server";
+import { requireModuleAccess } from "@/lib/auth/staff-access";
 
 function localTimeToUtc(value: string, timeZone: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
@@ -22,13 +22,7 @@ function localTimeToUtc(value: string, timeZone: string) {
 }
 
 async function requireAdmin() {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (profile?.role !== "admin") redirect("/dashboard");
-  return { supabase, userId };
+  return requireModuleAccess("live_classes");
 }
 
 function recordingConfig() {
@@ -43,7 +37,7 @@ function recordingConfig() {
 }
 
 export async function createLiveClass(formData: FormData) {
-  const { supabase, userId } = await requireAdmin();
+  const { supabase, userId, isAdmin } = await requireAdmin();
   const courseId = String(formData.get("course_id") || "");
   const title = String(formData.get("title") || "").trim();
   const description = String(formData.get("description") || "").trim();
@@ -53,6 +47,10 @@ export async function createLiveClass(formData: FormData) {
   const allowedTimeZones = ["Asia/Dubai", "Asia/Kolkata", "Asia/Riyadh", "UTC"];
   if (!allowedTimeZones.includes(timeZone)) redirect("/admin/live-classes?error=date");
   if (!courseId || !title || !localDateTime || !Number.isInteger(duration) || duration < 5 || duration > 360) redirect("/admin/live-classes?error=required");
+  if (!isAdmin) {
+    const { data: assignedCourse } = await supabase.from("courses").select("id").eq("id", courseId).eq("instructor_id", userId).maybeSingle();
+    if (!assignedCourse) redirect("/staff?error=course-access");
+  }
 
   let scheduledAt: string;
   try { scheduledAt = localTimeToUtc(localDateTime, timeZone); }
@@ -72,13 +70,13 @@ export async function createLiveClass(formData: FormData) {
 }
 
 export async function updateLiveClassStatus(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase, userId, isAdmin } = await requireAdmin();
   const id = String(formData.get("class_id") || "");
   const status = String(formData.get("status") || "");
   if (!/^[0-9a-f-]{36}$/i.test(id) || !["live", "ended", "cancelled"].includes(status)) redirect("/admin/live-classes?error=status");
 
   const { data: liveClass } = await supabase.from("live_classes")
-    .select("id,room_name,recording_egress_id,recording_status").eq("id", id).maybeSingle();
+    .select("id,room_name,recording_egress_id,recording_status,created_by").eq("id", id).eq(isAdmin ? "id" : "created_by", isAdmin ? id : userId).maybeSingle();
   if (!liveClass) redirect("/admin/live-classes?error=save");
 
   if (status === "live") {
